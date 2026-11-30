@@ -1485,6 +1485,53 @@ class EasyHoudiniTest(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, shell + "\n" + done.stdout[-3000:] + done.stderr[-3000:])
                 self.assertIn("PASSED", done.stdout)
 
+    def test_launcher_fallback_gives_windows_powershell_its_own_modules(self):
+        shells = powershells()
+        if os.name != "nt" or len(shells) < 2:
+            self.skipTest("needs Windows with both PowerShell 7 and Windows PowerShell")
+        # What a PowerShell 7 window hands on to the programs started from it.
+        inherited = subprocess.run(
+            [shells[0], "-NoProfile", "-Command", "$env:PSModulePath"], capture_output=True, text=True, timeout=120
+        ).stdout.strip()
+        self.assertTrue(inherited)
+        with tempfile.TemporaryDirectory() as temporary:
+            work = Path(temporary)
+            scripts = work / "scripts"
+            scripts.mkdir()
+            shutil.copyfile(ROOT / "scripts/easy-launch.cmd", scripts / "easy-launch.cmd")
+            (scripts / "probe.ps1").write_text(
+                'Write-Output "EDITION=$($PSVersionTable.PSEdition)"\n'
+                'Write-Output "HASH=$((Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.Length)"\n',
+                encoding="ascii",
+            )
+            empty = work / "empty"
+            empty.mkdir()
+            system = os.environ["SystemRoot"]
+            # No PowerShell 7 to find, as on a new computer: the launcher falls back to Windows PowerShell.
+            replaced = {
+                "PATH": f"{system}\\System32;{system};{system}\\System32\\WindowsPowerShell\\v1.0",
+                "PROGRAMFILES": str(empty),
+                "LOCALAPPDATA": str(empty),
+                "PSMODULEPATH": inherited,
+                "CYCLES_EASY_NO_PAUSE": "1",
+            }
+            env = {
+                k: v
+                for k, v in os.environ.items()
+                if k.upper() not in replaced and not k.upper().startswith("CYCLES_EASY")
+            }
+            env.update(replaced)
+            done = subprocess.run(
+                ["cmd.exe", "/d", "/c", "call", str(scripts / "easy-launch.cmd"), "probe.ps1", "any"],
+                capture_output=True,
+                text=True,
+                env=env,
+                timeout=120,
+            )
+            self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-3000:])
+            self.assertIn("EDITION=Desktop", done.stdout)
+            self.assertIn("HASH=64", done.stdout)
+
     def test_auto_reports_failed_new_target_and_update_retries_it(self):
         shells = [shell for shell in powershells() if Path(shell).stem.casefold() == "pwsh"]
         if not shells:

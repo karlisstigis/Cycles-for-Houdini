@@ -22,7 +22,14 @@ where pwsh >nul 2>nul && set "PWSH=pwsh"
 if not defined PWSH if exist "%ProgramFiles%\PowerShell\7\pwsh.exe" set "PWSH=%ProgramFiles%\PowerShell\7\pwsh.exe"
 if not defined PWSH for /f "delims=" %%P in ('git config --local --get cycles.pwsh 2^>nul') do if exist "%%P" set "PWSH=%%P"
 if not defined PWSH if exist "%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe" set "PWSH=%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe"
-if not defined PWSH if /i "%MODE%"=="any" set "PWSH=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
+if not defined PWSH if /i "%MODE%"=="any" goto fallback
+goto chosen
+:fallback
+set "PWSH=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
+rem A PowerShell 7 window hands its own module folders on in PSModulePath. Windows PowerShell would load
+rem modules from there and lose built-in commands such as Get-FileHash; without the variable it uses its own.
+set "PSModulePath="
+:chosen
 if not defined PWSH (
   echo.
   echo PowerShell 7 was not found on this computer.
