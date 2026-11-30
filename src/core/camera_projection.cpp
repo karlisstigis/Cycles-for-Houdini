@@ -155,7 +155,7 @@ const char *camera_intrinsic_error(const CameraIntrinsicSample &c, bool orthogra
         std::tan(double(c.short_axis_fov) * .5) * std::max(1.0, double(width) / height) / std::max(1.0, aspect);
     const float angle = float(2 * std::atan(tangent));
     if (!(angle > 0 && angle < std::numbers::pi_v<float>) || 1 / tangent > limit ||
-        tangent * std::max(1.0, aspect) > limit / 4)
+        tangent * std::max(aspect, 1 / aspect) > limit / 4)
       return "Perspective projection exceeds numeric range";
   }
   return nullptr;

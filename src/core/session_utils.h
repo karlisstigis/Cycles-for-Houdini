@@ -295,7 +295,9 @@ inline void configure_camera_projection(ccl::Camera *camera, const CameraData &c
     const float half = float(double(c.ortho_scale) * config.width / config.height / 2);
     viewplane = ccl::BoundBox2D(ccl::make_float2(half, c.ortho_scale / c.pixel_aspect / 2));
   } else if (!c.panorama) {
-    viewplane = ccl::BoundBox2D(ccl::make_float2(std::max(1.f, aspect), 1 / std::max(1.f, 1 / aspect)));
+    // The field of view spans the shorter side: [-aspect, aspect] x [-1, 1] for a
+    // wide image, [-1, 1] x [-1 / aspect, 1 / aspect] for a tall one.
+    viewplane = ccl::BoundBox2D(ccl::make_float2(std::max(1.f, aspect), std::max(1.f, 1 / aspect)));
   }
   // Set the final bounds directly so viewplane-only edits dirty their sockets.
   camera->set_viewplane_left(viewplane.left);

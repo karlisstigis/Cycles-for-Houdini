@@ -162,7 +162,7 @@ def exposure_reference(
                     d = np.stack(
                         (
                             (2 * u - 1) * max(1, effective) * tangent,
-                            (2 * v - 1) / max(1, 1 / effective) * tangent,
+                            (2 * v - 1) * max(1, 1 / effective) * tangent,
                             -np.ones_like(u),
                         ),
                         axis=-1,
