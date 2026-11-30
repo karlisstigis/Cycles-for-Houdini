@@ -1184,7 +1184,8 @@ class OfficialRoutePinTest(unittest.TestCase):
                         [*command, *(["-DryRun"] if dry_run else [])], capture_output=True, text=True, timeout=20
                     )
                     self.assertNotEqual(result.returncode, 0)
-                    message = re.sub(r"\n\s*\|\s*", " ", result.stderr)
+                    # Without the colour codes and line wrapping PowerShell adds in a console window.
+                    message = re.sub(r"\n\s*\|\s*", " ", re.sub(r"\x1b\[[0-9;]*m", "", result.stderr))
                     self.assertIn(expected, message)
                     self.assertFalse(build.exists())
                     self.assertFalse(output.exists())
