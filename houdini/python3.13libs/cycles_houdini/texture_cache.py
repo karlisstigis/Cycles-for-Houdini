@@ -182,22 +182,36 @@ def plan_from_rop(rop):
             leases.close()
 
 
+class _ProgressError(Exception):
+    """A failed progress update: a fault in this module, never a texture problem of the scene."""
+
+
 def _from_rop(kwargs, action):
     import hou
     from . import load
 
     rop = kwargs["node"] if isinstance(kwargs, dict) else kwargs
     ui = hou.isUIAvailable()
+    title = "Texture Cache " + action.title()
+    # The second (long operation) bar carries the fraction and the current source.
     context = (
-        hou.InterruptableOperation("Texture Cache " + action.title(), open_interrupt_dialog=True)
+        hou.InterruptableOperation(title, long_operation_name=title, open_interrupt_dialog=True)
         if ui
         else nullcontext()
     )
     with context as operation:
 
         def progress(fraction, message):
-            if operation is not None:
-                operation.updateProgress(fraction, message)
+            if operation is None:
+                return
+            try:
+                operation.updateLongProgress(fraction, message)
+            except hou.OperationInterrupted:
+                raise
+            except Exception as error:
+                # Not an OSError/ValueError/RuntimeError: per-item handlers in
+                # generate() and clear() cannot record it as a source error.
+                raise _ProgressError(f"Texture cache progress update failed: {error!r}") from error
 
         try:
             progress(0, "Collecting scene texture sources")
@@ -207,7 +221,7 @@ def _from_rop(kwargs, action):
                 if action == "generate"
                 else clear(items, progress)
             )
-        except hou.OperationInterrupted:
+        except (hou.OperationInterrupted, _ProgressError):
             raise
         except Exception as error:
             # Scene acquisition is all-or-nothing. In particular an invalid

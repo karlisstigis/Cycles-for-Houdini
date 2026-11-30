@@ -266,8 +266,9 @@ def test_motion_capture_stage_reports_begin_and_end(monkeypatch, outcome):
     label = []
 
     class Operation:
-        def __init__(self, text):
-            label.append(text)
+        # The signatures of hou.InterruptableOperation in Houdini 22.0.
+        def __init__(self, operation_name, long_operation_name=None, open_interrupt_dialog=False, timeout_ms=0):
+            label.append(operation_name)
 
         def __enter__(self):
             return self
@@ -275,7 +276,7 @@ def test_motion_capture_stage_reports_begin_and_end(monkeypatch, outcome):
         def __exit__(self, *_):
             pass
 
-        def updateProgress(self):
+        def updateProgress(self, percentage=-1.0):
             label.append("checked")
 
     monkeypatch.setitem(

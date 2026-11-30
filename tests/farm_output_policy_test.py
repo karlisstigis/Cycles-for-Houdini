@@ -323,19 +323,23 @@ class PolicyTests(unittest.TestCase):
             return inspect(*args, **kwargs)
 
         class InterruptOperation:
+            # The signatures of hou.InterruptableOperation in Houdini 22.0.
+            def __init__(self, operation_name, long_operation_name=None, open_interrupt_dialog=False, timeout_ms=0):
+                pass
+
             def __enter__(self):
                 return self
 
             def __exit__(self, *error):
                 pass
 
-            def updateProgress(self, fraction):
+            def updateProgress(self, percentage=-1.0):
                 if interrupt:
                     raise hou.OperationInterrupted("Stopped checking existing files")
 
         with (
             patch.object(hou, "isUIAvailable", return_value=True),
-            patch.object(hou, "InterruptableOperation", return_value=InterruptOperation(), create=True),
+            patch.object(hou, "InterruptableOperation", InterruptOperation, create=True),
             patch.object(output, "inspect_existing", side_effect=inspect_off_hom),
             patch.object(package.registry, "begin_local_final", return_value=token, create=True),
             patch.object(package.registry, "end_local_final", create=True) as release,
@@ -660,9 +664,10 @@ class ForegroundWriterTests(unittest.TestCase):
         return token
 
     @contextmanager
-    def progress(self, label, **kwargs):
+    def progress(self, label, long_operation_name=None, open_interrupt_dialog=False, timeout_ms=0):
+        # The constructor and updateProgress signatures of hou.InterruptableOperation.
         self.dialogs.append(label)
-        yield SimpleNamespace(updateProgress=lambda _: self.on_progress(label))
+        yield SimpleNamespace(updateProgress=lambda percentage=-1.0: self.on_progress(label))
 
     def render(self, rop=None):
         rop = self.rop if rop is None else rop

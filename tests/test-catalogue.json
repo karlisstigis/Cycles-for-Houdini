@@ -478,6 +478,22 @@
       ]
     },
     {
+      "test": "houdini_texture_cache_progress_smoke.py",
+      "report": "artifacts/stage3/textures/cache-progress/report.json",
+      "backends": [
+        "script-declared"
+      ],
+      "backend_policy": "script-declared",
+      "options": [
+        "--report"
+      ],
+      "depends_on": [],
+      "prerequisites": [
+        "verified-build",
+        "houdini-sdk"
+      ]
+    },
+    {
       "test": "core_owned_image_smoke.py",
       "report": "artifacts/stage3/textures/owned-engine/report.json",
       "backends": [
@@ -5887,6 +5903,7 @@
     "houdini_texture_auto_ipr_smoke.py",
     "houdini_texture_auto_smoke.py",
     "houdini_texture_cache_actions_smoke.py",
+    "houdini_texture_cache_progress_smoke.py",
     "houdini_texture_cache_smoke.py",
     "houdini_texture_ipr_smoke.py",
     "houdini_texture_normal_smoke.py",

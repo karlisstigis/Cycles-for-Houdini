@@ -108,6 +108,7 @@ $testCases=@(
     @('houdini_environment_recovery_smoke.py','artifacts/stage3/world/recovery/report.json'),
     @('houdini_cop_shutter_smoke.py','artifacts/stage3/textures/cop-shutter/report.json'),
     @('houdini_cop_batch_smoke.py','artifacts/stage3/textures/cop-batch/report.json'),
+    @('houdini_texture_cache_progress_smoke.py','artifacts/stage3/textures/cache-progress/report.json'),
     @('core_owned_image_smoke.py','artifacts/stage3/textures/owned-engine/report.json'),
     @('houdini_shader_bypass_preview_smoke.py','artifacts/stage3/materials/bypass-preview/report.json'),
     @('houdini_shader_preview_displacement_smoke.py','artifacts/stage3/materials/preview-displacement.json'),
