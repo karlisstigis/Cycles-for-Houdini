@@ -156,6 +156,11 @@ try:
     check("generate reports progress with status text", len(long) >= 3 and all(text for _, _, text in long), long)
     check("generate progress ends complete", long[-1][1:] == (1.0, "Complete"), long[-1])
     check("generate shows one message", len(messages) == 1 and "0 errors" in messages[0]["text"], messages)
+    check(
+        "generate message is the plain summary",
+        messages[0]["text"].startswith("Texture cache: 1 generated; 0 already there") and not messages[0]["details"],
+        messages,
+    )
     report["generate"] = dict(report=generated, updates=operation.updates, messages=messages)
 
     cleared, operation, messages = press("clear")
@@ -163,6 +168,12 @@ try:
     check("clear removes what generate made", set(cleared["cleared"]) == set(generated["generated"]), cleared)
     check("clear reports progress", any(kind == "long" for kind, _, _ in operation.updates), operation.updates)
     check("clear shows one message", len(messages) == 1 and "0 errors" in messages[0]["text"], messages)
+    check(
+        "clear message is the plain summary",
+        messages[0]["text"] == "Texture cache: 1 cleared; 0 unowned or ineligible; 0 errors."
+        and not messages[0]["details"],
+        messages,
+    )
     report["clear"] = dict(report=cleared, updates=operation.updates, messages=messages)
 
     # An interrupt from the dialog propagates; nothing is reported or shown.

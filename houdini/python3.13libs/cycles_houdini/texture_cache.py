@@ -14,6 +14,7 @@ removes owned copies of the scene's images from the earlier per-revision layout
 from __future__ import annotations
 
 from contextlib import nullcontext
+import errno
 import hashlib
 import os
 from pathlib import Path
@@ -99,6 +100,53 @@ def _destination(source, destination, folder=None, *, legacy=False):
     return destination
 
 
+# Windows sharing and lock violations: another handle keeps the file open without delete sharing.
+_WINDOWS_IN_USE = (32, 33)
+_IN_USE = "in use and left in place"
+_IN_USE_ACTION = "stop the render or close the program that uses these files, then press {button} again"
+
+
+def _in_use_error(error):
+    """True when an OS error means that the file is open elsewhere (a render, another program)."""
+    if not isinstance(error, OSError):
+        return False
+    return getattr(error, "winerror", None) in _WINDOWS_IN_USE or error.errno in (errno.EBUSY, errno.ETXTBSY)
+
+
+def _file_in_use(path):
+    """True when an existing file cannot be replaced because another handle holds it (Windows only)."""
+    if os.name != "nt":
+        return False
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    kernel32.CreateFileW.argtypes = (
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    )
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    delete, share_all, open_existing, reparse = 0x00010000, 0x7, 3, 0x00200000
+    handle = kernel32.CreateFileW(str(path), delete, share_all, None, open_existing, reparse, None)
+    if handle == wintypes.HANDLE(-1).value:
+        return ctypes.get_last_error() in _WINDOWS_IN_USE
+    kernel32.CloseHandle(handle)
+    return False
+
+
+def _reason(error):
+    """A plain sentence for a report line: no exception class or repr text."""
+    if isinstance(error, OSError) and error.strerror:
+        return error.strerror
+    return str(error)
+
+
 def _digest(path):
     with Path(path).open("rb") as stream:
         return hashlib.file_digest(stream, "md5").hexdigest()
@@ -125,7 +173,7 @@ def _owned(source, destination, folder=None, *, legacy=False):
 
 def generate(items, generate_native, progress=None):
     """Generate exactly the native plans supplied; no renderer or output image."""
-    report = dict(action="generate", generated=[], reused=[], skipped=[], errors=[])
+    report = dict(action="generate", generated=[], reused=[], skipped=[], in_use=[], errors=[])
     for index, item in enumerate(items):
         if progress:
             progress(index / max(len(items), 1), item["source"])
@@ -140,10 +188,17 @@ def generate(items, generate_native, progress=None):
             if existed and not _owned(source, destination, item.get("folder")):
                 report["skipped"].append(str(destination))
                 continue
-            generate_native(item["handle"])
+            try:
+                generate_native(item["handle"])
+            except (OSError, RuntimeError) as error:
+                # A copy that has to be replaced while a render or another program has it open.
+                if _in_use_error(error) or (existed and _file_in_use(destination)):
+                    report["in_use"].append(str(destination))
+                    continue
+                raise
             report["reused" if existed else "generated"].append(str(destination))
         except (OSError, ValueError, RuntimeError, UnicodeError) as error:
-            report["errors"].append(dict(source=source, message=str(error)))
+            report["errors"].append(dict(source=source, message=_reason(error)))
     if progress:
         progress(1.0, "Complete")
     return report
@@ -165,7 +220,7 @@ def clear(items, progress=None):
     In a shared folder, equally named images see each other's copies; a copy is reported as skipped once,
     and only when none of the scene's images owns it.
     """
-    report = dict(action="clear", cleared=[], skipped=[], errors=[])
+    report = dict(action="clear", cleared=[], legacy=[], skipped=[], in_use=[], errors=[])
     left = {}  # Candidates no source has removed yet, in first-seen order.
     folders = {}
     for item in items:
@@ -223,24 +278,83 @@ def clear(items, progress=None):
                         # Recheck path identity immediately before each unlink.
                         _destination(source, candidate, folder, legacy=is_legacy)
                         marker = _plain_path(str(candidate) + ".ch-cache")
-                        candidate.unlink()
+                        try:
+                            candidate.unlink()
+                        except OSError as error:
+                            if not _in_use_error(error):
+                                raise
+                            # Open in a render or another program: the copy and its marker stay.
+                            left.pop(key, None)
+                            if str(candidate) not in report["in_use"]:
+                                report["in_use"].append(str(candidate))
+                            continue
                         marker.unlink()
                         left.pop(key, None)
                         report["cleared"].append(str(candidate))
+                        if is_legacy:
+                            report["legacy"].append(str(candidate))
                     except (OSError, ValueError, UnicodeError) as error:
-                        report["errors"].append(dict(source=str(candidate), message=str(error)))
+                        report["errors"].append(dict(source=str(candidate), message=_reason(error)))
                 # Folders that exist only for generated copies beside the image; never a folder elsewhere.
                 if is_legacy or directory == source.parent / BESIDE_FOLDER:
                     _remove_empty(directory)
             if legacy:
                 _remove_empty(legacy_root)
         except (OSError, ValueError, RuntimeError) as error:
-            report["errors"].append(dict(source=source_text, message=str(error)))
+            report["errors"].append(dict(source=source_text, message=_reason(error)))
     cleared = {os.path.normcase(os.path.abspath(path)) for path in report["cleared"]}
-    report["skipped"] = [path for key, path in left.items() if key not in cleared]
+    held = {os.path.normcase(os.path.abspath(path)) for path in report["in_use"]}
+    report["skipped"] = [path for key, path in left.items() if key not in cleared and key not in held]
     if progress:
         progress(1.0, "Complete")
     return report
+
+
+def _count(number, singular, plural=None):
+    return f"{number} {singular if number == 1 else (plural or singular + 's')}"
+
+
+def summary(report):
+    """One plain sentence for the Generate or Clear message."""
+    generate = report["action"] == "generate"
+    button = "Generate" if generate else "Clear"
+    parts = []
+    if generate:
+        parts += [
+            f"{len(report.get('generated', ()))} generated",
+            f"{len(report.get('reused', ()))} already there (kept, or refreshed when their image changed)",
+        ]
+    else:
+        cleared = f"{len(report.get('cleared', ()))} cleared"
+        if report.get("legacy"):
+            cleared += f" (of these, {len(report['legacy'])} from the earlier cycles_houdini folders beside the images)"
+        parts.append(cleared)
+    if report.get("in_use"):
+        parts.append(f"{len(report['in_use'])} {_IN_USE} ({_IN_USE_ACTION.format(button=button)})")
+    parts.append(f"{len(report.get('skipped', ()))} unowned or ineligible")
+    parts.append(_count(len(report.get("errors", ())), "error"))
+    return "Texture cache: " + "; ".join(parts) + "."
+
+
+def details(report):
+    """Readable detail lines, grouped by reason: a heading, then one file per line."""
+    lines = []
+
+    def group(heading, paths):
+        if paths:
+            lines.append(heading)
+            lines.extend("  " + Path(path).name + "  (" + str(Path(path).parent) + ")" for path in paths)
+
+    group("In use by a render or another program, left in place:", report.get("in_use", ()))
+    group("Not made by this renderer, or changed since, left in place:", report.get("skipped", ()))
+    if report.get("errors"):
+        lines.append("Errors:")
+        for error in report["errors"]:
+            source = error.get("source", "")
+            # Files are named by their file name; a node path (a scene failure) stays whole.
+            name = Path(source).name if Path(source).suffix else source
+            lines.append("  " + (name + ": " if name else "") + str(error.get("message", "")))
+    return lines
 
 
 def plan_from_rop(rop):
@@ -318,23 +432,21 @@ def _from_rop(kwargs, action):
             report = dict(
                 action=action,
                 generated=[],
+                reused=[],
                 cleared=[],
+                legacy=[],
                 skipped=[],
-                errors=[dict(source=rop.path(), message=str(error))],
+                in_use=[],
+                errors=[dict(source=rop.path(), message=_reason(error))],
             )
     rop.setCachedUserData("cycles_houdini.texture_cache", report)
-    count = len(report["generated"] if action == "generate" else report["cleared"])
-    verb = "generated" if action == "generate" else "cleared"
-    message = (
-        f"Texture cache: {count} {verb}; {len(report['skipped'])} unowned or ineligible; "
-        f"{len(report['errors'])} errors."
-    )
+    message, lines = summary(report), details(report)
     if ui:
-        hou.ui.displayMessage(message, details="\n".join(str(error) for error in report["errors"]))
+        hou.ui.displayMessage(message, details="\n".join(lines))
     else:
         print(message)
-        for error in report["errors"]:
-            print(error["source"] + ": " + error["message"])
+        for line in lines:
+            print(line)
     return report
 
 

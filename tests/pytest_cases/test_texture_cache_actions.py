@@ -280,3 +280,92 @@ def test_button_reports_plan_failure_without_mutation(monkeypatch):
     monkeypatch.setattr(cache, "plan_from_rop", interrupted_plan)
     with pytest.raises(Interrupted):
         cache.clear_from_rop(dict(node=rop))
+
+
+def test_clear_reports_open_copies_as_in_use_and_keeps_them(tmp_path, monkeypatch):
+    import errno
+
+    folder = tmp_path / "scene" / "cycles_tx"
+    source = tmp_path / "library" / "image.exr"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"original image")
+    held = derivative(source, "1" * 32, folder=folder)
+    free = derivative(source, "2" * 32, folder=folder)
+    old = derivative(source, "3" * 32, folder=False)
+    real_unlink = Path.unlink
+
+    def busy_unlink(path, *args, **kwargs):
+        if path == held:
+            raise OSError(errno.EBUSY, "Device or resource busy", str(path))
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", busy_unlink)
+    report = cache.clear(items(source, folder))
+
+    assert sorted(report["cleared"]) == sorted([str(free), str(old)])
+    assert report["legacy"] == [str(old)]
+    assert report["in_use"] == [str(held)] and not report["errors"] and not report["skipped"]
+    assert held.exists() and Path(str(held) + ".ch-cache").exists()
+    assert cache.summary(report) == (
+        "Texture cache: 2 cleared (of these, 1 from the earlier cycles_houdini folders beside the images); "
+        "1 in use and left in place (stop the render or close the program that uses these files, "
+        "then press Clear again); 0 unowned or ineligible; 0 errors."
+    )
+    assert cache.details(report) == [
+        "In use by a render or another program, left in place:",
+        "  " + held.name + "  (" + str(held.parent) + ")",
+    ]
+
+
+def test_generate_reports_an_open_outdated_copy_as_in_use_and_continues(tmp_path, monkeypatch):
+    folder = tmp_path / "cycles_tx"
+    sources = [tmp_path / name for name in ("a.exr", "b.exr")]
+    for source in sources:
+        source.write_bytes(b"original")
+    held = derivative(sources[0], "1" * 32, folder=folder)
+    fresh = folder / (sources[1].name + ".0-" + "2" * 32 + ".tx")
+    monkeypatch.setattr(cache, "_file_in_use", lambda path: Path(path) == held)
+
+    def native(handle):
+        if handle == "held":
+            raise RuntimeError("Could not generate texture cache in " + str(folder) + ": " + str(sources[0]))
+        fresh.write_bytes(b"new derivative")
+        marker(sources[1], fresh)
+
+    report = cache.generate(
+        [
+            dict(source=str(sources[0]), destination=str(held), folder=str(folder), handle="held"),
+            dict(source=str(sources[1]), destination=str(fresh), folder=str(folder), handle="free"),
+        ],
+        native,
+    )
+    assert report["in_use"] == [str(held)] and report["generated"] == [str(fresh)] and not report["errors"]
+    assert held.read_bytes() == b"generated derivative bytes"
+    assert cache.summary(report) == (
+        "Texture cache: 1 generated; 0 already there (kept, or refreshed when their image changed); "
+        "1 in use and left in place (stop the render or close the program that uses these files, "
+        "then press Generate again); 0 unowned or ineligible; 0 errors."
+    )
+
+
+def test_error_details_are_plain_lines(tmp_path):
+    report = dict(
+        action="clear",
+        cleared=[],
+        skipped=[str(tmp_path / ("foreign.exr.0-" + "f" * 32 + ".tx"))],
+        errors=[
+            dict(source=str(tmp_path / "image.exr"), message="Access is denied"),
+            dict(source="/out/cycles", message="Missing world image"),
+        ],
+    )
+    lines = cache.details(report)
+    assert lines == [
+        "Not made by this renderer, or changed since, left in place:",
+        "  foreign.exr.0-" + "f" * 32 + ".tx  (" + str(tmp_path) + ")",
+        "Errors:",
+        "  image.exr: Access is denied",
+        "  /out/cycles: Missing world image",
+    ]
+    assert cache.summary(report).endswith("1 unowned or ineligible; 2 errors.")
+    assert not any("{" in line or "'source'" in line for line in lines)
+    assert cache._reason(PermissionError(13, "Access is denied", "x.tx")) == "Access is denied"

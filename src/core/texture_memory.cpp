@@ -101,6 +101,17 @@ std::vector<std::string> TextureCacheReport::unwritable_folders() const {
   std::lock_guard lock(mutex_);
   return {folders_.begin(), folders_.end()};
 }
+void TextureCacheReport::in_use(const std::string &file, bool held) {
+  std::lock_guard lock(mutex_);
+  if (held)
+    files_.insert(file);
+  else
+    files_.erase(file);
+}
+std::vector<std::string> TextureCacheReport::files_in_use() const {
+  std::lock_guard lock(mutex_);
+  return {files_.begin(), files_.end()};
+}
 namespace {
 namespace fs = std::filesystem;
 constexpr const char *cache_producer = "cycles_houdini.generated_texture/2";
@@ -298,6 +309,22 @@ bool owned_copy(const std::string &source, const std::string &destination) {
   const auto digest = file_digest(fs::u8path(destination));
   return digest && *digest == marker->digest;
 }
+// True when another handle keeps an existing file open without delete sharing, so it cannot be replaced.
+bool file_in_use(const std::string &path) {
+#ifdef _WIN32
+  const auto handle =
+      CreateFileW(fs::u8path(path).c_str(), DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                  OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+  if (handle == INVALID_HANDLE_VALUE) {
+    const auto error = GetLastError();
+    return error == ERROR_SHARING_VIOLATION || error == ERROR_LOCK_VIOLATION;
+  }
+  CloseHandle(handle);
+#else
+  (void)path;
+#endif
+  return false;
+}
 bool folder_writable(const fs::path &folder) {
   std::error_code error;
   if (!fs::is_directory(folder, error))
@@ -331,8 +358,11 @@ void report_generation(const std::string &destination, bool generated, const Tex
   const auto directory = fs::u8path(destination).parent_path();
   if (!cache.report)
     return;
-  if (generated)
+  if (generated) {
     cache.report->succeeded(path_text(directory));
+    cache.report->in_use(destination, false);
+  } else if (file_in_use(destination))
+    cache.report->in_use(destination, true);
   else if (!folder_writable(directory))
     cache.report->failed(path_text(directory));
 }

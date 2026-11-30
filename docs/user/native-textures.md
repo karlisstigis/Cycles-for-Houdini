@@ -58,6 +58,18 @@ If the folder cannot be created or written, rendering continues from the origina
 images and the viewer status line and final-render log show a warning naming the
 folder. Generate lists the folder in its errors.
 
+A derivative that a render or another program has open (for example the Render
+View rendering this scene, a batch render, or another Houdini) cannot be removed
+or replaced on Windows. Clear and Generate then report it as "in use and left in
+place" together with what to do: stop that render or close the program, then
+press the button again. Such files are not errors; their ownership records stay,
+and the other derivatives are still cleared or made. A render with Auto Generate
+that finds an outdated derivative still open uses the original image and shows a
+warning naming the file; the next render replaces it once nothing has it open.
+The message details list one file per line, grouped by reason. When Clear removes
+derivatives from the earlier `cycles_houdini` folders beside the images, the
+summary says how many came from there.
+
 Earlier versions wrote derivatives to `<image folder>/cycles_houdini/<32
 characters>/`. Those copies are no longer read. **Clear** also removes the
 renderer's own copies of the scene's textures from there, and the emptied

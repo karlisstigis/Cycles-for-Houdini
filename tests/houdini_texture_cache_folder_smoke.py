@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
 from pathlib import Path
 import time
 
@@ -424,7 +425,107 @@ for label, folder in (("shared", shared.as_posix()), ("beside", "")):
     assert len(result["cleared"]) == 2 and not result["errors"], result
 checks.append("UDIM sets without Auto Generate: tile culling kept, own copies opened, stale tile copies not read")
 
-report = dict(result="passed", device=args.device, checks=checks, allocations=allocations, folder=str(root))
+
+# 13. Copies that are open elsewhere: a live interactive session (the Render View's registry and worker
+# path) or another program. Clear and Generate report them as in use, in plain words, keep them with their
+# markers and carry on with the rest; nothing is an error.
+def held_by_other_program(path):
+    """A separate process that keeps the file open without delete sharing, as another program would."""
+    command = (
+        "$f=[System.IO.File]::Open('" + str(path) + "','Open','Read','Read'); "
+        "[Console]::Out.WriteLine('ready'); [Console]::Out.Flush(); Start-Sleep -Seconds 300"
+    )
+    holder = subprocess.Popen(
+        ["powershell", "-NoProfile", "-NonInteractive", "-Command", command],
+        stdout=subprocess.PIPE,
+        text=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    assert holder.stdout.readline().strip() == "ready", "the holder process did not open the file"
+    return holder
+
+
+def press_report(name):
+    report = press(name)
+    return report, cache.summary(report), cache.details(report)
+
+
+in_use_text = "in use and left in place (stop the render or close the program that uses these files, then press"
+texture.parm("filename").set(str(wood))
+rop.parm("auto_texture_cache").set(1)
+entry = registry.for_rop(rop, native_scene.configuration(rop))
+try:
+    assert type(entry.session).__name__ == "WorkerSession", type(entry.session)
+    frame = entry.session.wait(entry.session.apply(native_scene.capture(rop)))
+    held = sorted(default.glob("albedo.exr.*.tx"))
+    assert len(held) == 1, held
+    report, message, lines = press_report("texture_cache_clear")
+    assert report["in_use"] == [str(held[0])] and not report["cleared"] and not report["errors"], report
+    assert message == (
+        "Texture cache: 0 cleared; 1 " + in_use_text + " Clear again); 0 unowned or ineligible; 0 errors."
+    ), message
+    assert lines == [
+        "In use by a render or another program, left in place:",
+        "  " + held[0].name + "  (" + str(default) + ")",
+    ]
+    assert held[0].is_file() and Path(str(held[0]) + ".ch-cache").is_file()
+    # The session keeps rendering; a changed image renders from the image itself.
+    stat = wood.stat()
+    write(wood, (0.3, 0.6, 0.9))
+    os.utime(wood, ns=(stat.st_atime_ns, stat.st_mtime_ns + 3_000_000_000))
+    frame = entry.session.wait(entry.session.apply(native_scene.capture(rop)))
+    assert np.allclose(center(frame), (0.3, 0.6, 0.9), rtol=0, atol=1e-4), center(frame)
+    live_warnings = [d for d in entry.session.status()["source_diagnostics"] if d["code"].startswith("render.texture")]
+finally:
+    entry.session.close(wait=True)
+    registry.close_all()
+report, message, lines = press_report("texture_cache_clear")
+assert len(report["cleared"]) == 1 and not report["in_use"] and not report["errors"], report
+assert not list(default.glob("albedo.exr.*"))
+checks.append("A live interactive session's copies are reported in use, kept, and cleared once it is closed")
+
+if os.name == "nt":
+    items = plan(wood, shared.as_posix()) + plan(metal, shared.as_posix())
+    assert not cache.generate(items, native.texture_cache_generate)["errors"]
+    locked = Path(items[0]["destination"])
+    holder = held_by_other_program(locked)
+    try:
+        report = cache.clear(items)
+        assert report["in_use"] == [str(locked)] and len(report["cleared"]) == 1 and not report["errors"], report
+        assert locked.is_file() and Path(str(locked) + ".ch-cache").is_file()
+        assert in_use_text + " Clear again)" in cache.summary(report), cache.summary(report)
+        # Generate with the locked copy outdated: it is reported in use; the other image is still made.
+        assert not cache.generate(items[1:], native.texture_cache_generate)["errors"]
+        stat = wood.stat()
+        write(wood, (0.2, 0.4, 0.6))
+        os.utime(wood, ns=(stat.st_atime_ns, stat.st_mtime_ns + 4_000_000_000))
+        os.utime(metal, ns=(metal.stat().st_atime_ns, metal.stat().st_mtime_ns + 4_000_000_000))
+        report = cache.generate(
+            plan(wood, shared.as_posix()) + plan(metal, shared.as_posix()), native.texture_cache_generate
+        )
+        assert report["in_use"] == [str(locked)] and len(report["reused"]) == 1 and not report["errors"], report
+        assert in_use_text + " Generate again)" in cache.summary(report), cache.summary(report)
+        assert cache.details(report)[0] == "In use by a render or another program, left in place:"
+        # Inside a render the outdated, locked copy falls back to the image and is named in a warning.
+        color, status = render(wood, shared.as_posix(), auto=True)
+        assert np.allclose(color, (0.2, 0.4, 0.6), rtol=0, atol=1e-4), color
+        warnings = [d for d in status["source_diagnostics"] if d["code"] == "render.texture_cache_in_use"]
+        assert len(warnings) == 1 and locked.name in warnings[0]["message"], status["source_diagnostics"]
+    finally:
+        holder.kill()
+        holder.wait()
+    report = cache.clear(items)
+    assert len(report["cleared"]) == 2 and not report["in_use"] and not report["errors"], report
+    checks.append("A file held by another program is reported in use by Clear, Generate and rendering")
+
+report = dict(
+    result="passed",
+    device=args.device,
+    checks=checks,
+    allocations=allocations,
+    live_warnings=live_warnings,
+    folder=str(root),
+)
 report_path = args.report or root.parent / "report.json"
 report_path.parent.mkdir(parents=True, exist_ok=True)
 report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")

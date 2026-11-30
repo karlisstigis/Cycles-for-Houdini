@@ -23,10 +23,13 @@ public:
   void failed(const std::string &folder);
   void succeeded(const std::string &folder);
   std::vector<std::string> unwritable_folders() const;
+  // Outdated copies that could not be replaced because a render or another program has them open.
+  void in_use(const std::string &file, bool held);
+  std::vector<std::string> files_in_use() const;
 
 private:
   mutable std::mutex mutex_;
-  std::set<std::string> folders_;
+  std::set<std::string> folders_, files_;
 };
 // Where generated .tx copies of file textures are kept. An empty folder keeps each copy beside its image, in
 // a "cycles_tx" subfolder; otherwise the absolute folder is shared by every image of the session.

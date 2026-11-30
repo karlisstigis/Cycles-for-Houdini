@@ -916,6 +916,22 @@ SessionStatus RenderSession::status() const {
          "Choose a writable Cache Folder on the ROP (Performance > Texture Cache), or empty the field to keep the "
          "copies beside each image.",
          "warning", ""});
+  if (const auto held = i.texture_cache_report->files_in_use(); !held.empty()) {
+    std::string names;
+    for (std::size_t index = 0; index < held.size() && index < 3; ++index) {
+      const auto name = std::filesystem::u8path(held[index]).filename().u8string();
+      names += (index ? ", " : "") + std::string(name.begin(), name.end());
+    }
+    if (held.size() > 3)
+      names += " and " + std::to_string(held.size() - 3) + " more";
+    s.source_diagnostics.push_back(
+        {"render.texture_cache_in_use", "Texture Cache", held.front(),
+         std::to_string(held.size()) + (held.size() == 1 ? " texture cache file is" : " texture cache files are") +
+             " outdated but still open in a render (this one included) or another program, so " +
+             (held.size() == 1 ? "it" : "they") + " could not be replaced: " + names +
+             ". This render uses the original images.",
+         "The next render with Auto Generate replaces the files once nothing has them open.", "warning", ""});
+  }
   if (!i.denoise_policy.warning.empty())
     s.source_diagnostics.push_back({"render.dlss_motion",
                                     {},
