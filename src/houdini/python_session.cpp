@@ -2,6 +2,7 @@
 #include "python_binding_state.h"
 #include <pybind11/stl.h>
 #include <chrono>
+#include <filesystem>
 #include <cmath>
 #include <limits>
 #include "python_status.h"
@@ -806,7 +807,7 @@ py::capsule create(py::handle device, py::handle width_arg, py::handle height_ar
                    py::handle interactive, py::handle diagnostics, py::handle texture_cache,
                    py::handle auto_texture_cache, py::handle denoising, py::handle capture_only, py::handle threads_arg,
                    py::handle passes, py::handle progressive_display, py::handle use_tiling, py::handle tile_size,
-                   py::handle hair_subdivisions, py::handle refit_meshes) {
+                   py::handle hair_subdivisions, py::handle refit_meshes, py::handle texture_cache_folder) {
   const int width = argument_integer<int>(width_arg);
   const int height = argument_integer<int>(height_arg);
   const int samples = argument_integer<int>(samples_arg);
@@ -839,6 +840,15 @@ py::capsule create(py::handle device, py::handle width_arg, py::handle height_ar
   config.collect_diagnostics = truth(diagnostics);
   config.use_texture_cache = truth(texture_cache);
   config.auto_texture_cache = truth(auto_texture_cache);
+  if (!texture_cache_folder.is_none()) {
+    if (!py::isinstance<py::str>(texture_cache_folder))
+      throw std::invalid_argument("Texture cache folder must be a string");
+    config.texture_cache_folder = string(texture_cache_folder);
+    if (config.texture_cache_folder.find('\0') != std::string::npos ||
+        (!config.texture_cache_folder.empty() &&
+         !std::filesystem::path(reinterpret_cast<const char8_t *>(config.texture_cache_folder.c_str())).is_absolute()))
+      throw std::invalid_argument("Texture cache folder must be an absolute path or empty");
+  }
   config.hair_subdivisions = argument_integer<int>(hair_subdivisions);
   if (config.hair_subdivisions < 0 || config.hair_subdivisions > 24)
     throw std::invalid_argument("Curve Subdivisions must be 0 to 24");
@@ -1647,12 +1657,13 @@ py::object synchronize_color() {
   return py::bool_(changed);
 }
 
-py::list texture_cache_plan(py::handle snapshot_arg) {
+py::list texture_cache_plan(py::handle snapshot_arg, py::str folder_arg) {
   const auto owned = snapshot(snapshot_arg);
+  const auto folder = folder_arg.cast<std::string>();
   std::vector<ch::TextureCachePlanItem> items;
   {
     ReleaseGIL release;
-    items = ch::texture_cache_plan(*owned);
+    items = ch::texture_cache_plan(*owned, folder);
   }
   py::list result;
   std::set<std::pair<std::string, std::string>> seen;
@@ -1660,7 +1671,8 @@ py::list texture_cache_plan(py::handle snapshot_arg) {
     if (!seen.emplace(item.source, item.destination).second)
       continue;
     auto pointer = std::make_unique<ch::TextureCachePlanItem>(std::move(item));
-    py::dict entry(py::arg("source") = pointer->source, py::arg("destination") = pointer->destination);
+    py::dict entry(py::arg("source") = pointer->source, py::arg("destination") = pointer->destination,
+                   py::arg("folder") = pointer->folder);
     py::capsule capsule(pointer.get(), "cycles_houdini.TextureCacheItem", destroy_owned<ch::TextureCachePlanItem>);
     pointer.release();
     entry["handle"] = capsule;

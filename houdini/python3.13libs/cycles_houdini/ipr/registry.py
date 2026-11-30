@@ -866,7 +866,7 @@ def get(key):
 
 def session_from_configuration(config, **kwargs):
     device, width, height, samples, *cache = config
-    if len(cache) not in (0, 2, 3, 5, 6, 7):
+    if len(cache) not in (0, 2, 3, 5, 6, 7, 8):
         raise ValueError("Unsupported native renderer configuration")
     # A foreground ROP owns frame order and progress. Its renderer belongs
     # in a child process. Farm jobs already run in a dedicated headless host.
@@ -883,6 +883,7 @@ def session_from_configuration(config, **kwargs):
         tile_size=int(cache[4]) if len(cache) >= 5 else 2048,
         hair_subdivisions=int(cache[5]) if len(cache) >= 6 else 2,
         refit_meshes=bool(cache[6]) if len(cache) >= 7 and kwargs.get("interactive", True) else False,
+        texture_cache_folder=str(cache[7]) if len(cache) >= 8 else "",
         **kwargs,
     )
 

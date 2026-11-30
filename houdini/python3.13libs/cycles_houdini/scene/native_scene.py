@@ -10,6 +10,7 @@ from .. import geometry_request, matrix_from_houdini
 from . import object_scene, world
 from ..core import device_selection
 from ..rop.rop_controls import value as rop_value
+from .. import texture_cache
 
 
 def _stylesheet_nodes(resources):
@@ -56,6 +57,8 @@ def configuration(rop, at_time=None, *, interactive=True):
         curve_subdivisions(rop, now),
         # Mesh refit applies to live renders only; final and batch renders always rebuild.
         refit_meshes(rop, now) if interactive else False,
+        # Cache Folder: the same evaluated folder as the Generate and Clear buttons. Unused without the cache.
+        texture_cache.cache_folder(rop, now) if values[4] else "",
     )
 
 

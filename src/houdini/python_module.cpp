@@ -133,7 +133,7 @@ PYBIND11_MODULE(_cycles_houdini, m) {
   m.def("snapshot_digest", &snapshot_digest, py::arg("capsule"), py::pos_only());
   m.def("native_texture_color_info", &texture_color_info, py::arg("filename"), py::arg("read_as_is") = 1,
         py::arg("observe_texture_cache") = 0, py::pos_only());
-  m.def("texture_cache_plan", &texture_cache_plan, py::arg("snapshot"), py::pos_only());
+  m.def("texture_cache_plan", &texture_cache_plan, py::arg("snapshot"), py::arg("folder") = "", py::pos_only());
   m.def("texture_cache_generate", &texture_cache_generate, py::arg("item"), py::pos_only());
   m.def("freeze_cop_image", &freeze_cop_image, py::arg("source"), py::arg("time"), py::pos_only());
   m.def("cop_image_info", &cop_image_info, py::arg("value"), py::pos_only());
@@ -165,7 +165,7 @@ PYBIND11_MODULE(_cycles_houdini, m) {
         py::arg("denoising") = py::none(), py::arg("capture_only") = py::bool_(false), py::arg("threads") = 0,
         py::arg("passes") = py::none(), py::arg("progressive_display") = py::bool_(false),
         py::arg("use_tiling") = py::bool_(false), py::arg("tile_size") = 2048, py::arg("hair_subdivisions") = 2,
-        py::arg("refit_meshes") = py::bool_(false), py::pos_only());
+        py::arg("refit_meshes") = py::bool_(false), py::arg("texture_cache_folder") = "", py::pos_only());
   m.def("fixture", &fixture, py::arg("capsule"), py::pos_only());
   m.def("apply", &apply, py::arg("capsule"), py::arg("data"), py::arg("time"), py::arg("reuse") = 0, py::pos_only());
   m.def("acquire_apply", &acquire_apply, py::arg("capsule"), py::arg("data"), py::arg("time"), py::pos_only());

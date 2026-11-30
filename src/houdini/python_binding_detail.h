@@ -199,7 +199,7 @@ py::capsule create(py::handle device, py::handle width_arg, py::handle height_ar
                    py::handle interactive, py::handle diagnostics, py::handle texture_cache,
                    py::handle auto_texture_cache, py::handle denoising, py::handle capture_only, py::handle threads_arg,
                    py::handle passes, py::handle progressive_display, py::handle use_tiling, py::handle tile_size,
-                   py::handle hair_subdivisions, py::handle refit_meshes);
+                   py::handle hair_subdivisions, py::handle refit_meshes, py::handle texture_cache_folder);
 
 py::object fixture(py::handle capsule);
 
@@ -350,7 +350,7 @@ py::object blackbody_temperature_color(py::handle kelvin_arg);
 py::object synchronize_color();
 
 py::object texture_color_info(py::str filename_arg, py::handle read_as_is_arg, py::handle observe_texture_cache_arg);
-py::list texture_cache_plan(py::handle snapshot_arg);
+py::list texture_cache_plan(py::handle snapshot_arg, py::str folder_arg);
 void texture_cache_generate(py::handle item);
 
 py::object cop_image_source_info(py::str source_arg);

@@ -909,6 +909,13 @@ SessionStatus RenderSession::status() const {
   s.denoise_device_id = i.denoise_policy.device_id;
   s.render_device_ids = i.render_device_ids;
   s.source_diagnostics = i.source_diagnostics;
+  for (const auto &folder : i.texture_cache_report->unwritable_folders())
+    s.source_diagnostics.push_back(
+        {"render.texture_cache_folder", "Texture Cache", folder,
+         "Texture cache folder cannot be created or written: " + folder + ". Rendering uses the original images.",
+         "Choose a writable Cache Folder on the ROP (Performance > Texture Cache), or empty the field to keep the "
+         "copies beside each image.",
+         "warning", ""});
   if (!i.denoise_policy.warning.empty())
     s.source_diagnostics.push_back({"render.dlss_motion",
                                     {},

@@ -11,7 +11,7 @@ import threading
 import time
 
 import hou
-from .. import _native, material_graph
+from .. import _native, material_graph, texture_cache
 from . import BUILDER, VOLUME_BUILDER, WORLD_BUILDER, LIGHT_BUILDER, MaterialSourceError
 from ..ipr.queued import WorkerSession
 
@@ -190,6 +190,8 @@ class PreviewService:
                 execution="worker",
                 use_texture_cache=True,
                 auto_texture_cache=False,
+                # Previews only read copies, from the default Cache Folder of the scene.
+                texture_cache_folder=texture_cache.default_folder(),
                 denoising=dict(enabled=False),
                 collect_diagnostics=True,
             )

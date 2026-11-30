@@ -655,6 +655,9 @@ struct SessionConfig {
   bool persistent_updates{};  // Control-worker experiment: mutate only between render iterations.
   bool collect_diagnostics{}; // Opt-in; benchmark snapshots, no stdout reporting.
   bool use_texture_cache{true}, auto_texture_cache{};
+  // ROP Cache Folder: absolute folder shared by the generated texture copies of this session. Empty keeps
+  // each copy beside its image, in a "cycles_tx" subfolder. Changing it recreates the session.
+  std::string texture_cache_folder;
   // ROP Curve Subdivisions (Blender's scene.cycles_curves.subdivisions, default 2; Blender's
   // range 0-24). A Cycles SceneParams value: changing it recreates the session.
   int hair_subdivisions{2};

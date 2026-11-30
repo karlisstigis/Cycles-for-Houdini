@@ -1567,6 +1567,7 @@ class WorkerSession(Session):
         tile_size=2048,
         hair_subdivisions=2,
         refit_meshes=False,
+        texture_cache_folder="",
     ):
         from ..core.execution import resolve
 
@@ -1597,6 +1598,7 @@ class WorkerSession(Session):
             tile_size,
             hair_subdivisions,
             refit_meshes,
+            texture_cache_folder,
         )
         self._controller = QueuedController(
             self._handle, disk_only=disk_only, startup_snapshot=_native.worker_startup_snapshot()

@@ -165,6 +165,7 @@ class Session:
         tile_size=2048,
         hair_subdivisions=2,
         refit_meshes=False,
+        texture_cache_folder="",
     ):
         self.execution = _execution_mode(execution)
         self.device = device if device is not None else default_device()
@@ -189,6 +190,7 @@ class Session:
             tile_size,
             hair_subdivisions,
             refit_meshes,
+            texture_cache_folder,
         )
 
     def apply(self, update, at_time=None, *, reuse_if_unchanged=False):

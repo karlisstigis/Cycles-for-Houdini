@@ -344,8 +344,8 @@ CH_FIELDS(TextureInputInfo, v.material_key, v.filename, v.colorspace, v.selectio
 CH_FIELDS(OwnedColorPolicy, v.config_path, v.yaml, v.working_directory, v.render_policy_id, v.context)
 CH_FIELDS(SessionConfig, v.device_id, v.device_ids, v.width, v.height, v.samples, v.threads, v.interactive,
           v.progressive_display, v.use_tiling, v.tile_size, v.persistent_updates, v.collect_diagnostics,
-          v.use_texture_cache, v.auto_texture_cache, v.hair_subdivisions, v.refit_meshes, v.passes, v.aovs,
-          v.lightgroups, v.cryptomatte, v.denoising)
+          v.use_texture_cache, v.auto_texture_cache, v.texture_cache_folder, v.hair_subdivisions, v.refit_meshes,
+          v.passes, v.aovs, v.lightgroups, v.cryptomatte, v.denoising)
 CH_FIELDS(WorkerConfiguration, v.session, v.color, v.resource_root)
 CH_FIELDS(PoseOriginRecord, v.key, v.root, v.local, v.motion, v.nominal)
 CH_FIELDS(RootPoseRecord, v.key, v.centre, v.nominal, v.motion)

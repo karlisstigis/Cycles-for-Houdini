@@ -13,14 +13,15 @@ void RenderSession::Impl::install_prepared_images(PreparedUpdate &prepared) {
   auto &requirements = prepared.requirements;
   auto &recovered_requirements = prepared.recovered_requirements;
   auto &prepared_bindings = prepared.prepared_bindings;
+  const TextureCacheSettings cache{i.config.texture_cache_folder, i.texture_cache_report};
   for (auto &[key, graph] : prepared_graphs)
-    install_memory_images(*scene, *graph, requirements.at(key));
+    install_memory_images(*scene, *graph, requirements.at(key), cache);
   for (auto &[key, graph] : prepared_bindings)
-    install_memory_images(*scene, *graph, recovered_requirements.at(key));
+    install_memory_images(*scene, *graph, recovered_requirements.at(key), cache);
   if (prepared_world)
-    install_memory_images(*scene, *prepared_world, world_requirements);
+    install_memory_images(*scene, *prepared_world, world_requirements, cache);
   for (auto &[key, graph] : prepared_lights)
-    install_memory_images(*scene, *graph, light_requirements.at(key));
+    install_memory_images(*scene, *graph, light_requirements.at(key), cache);
   i.light_requirements = std::move(light_requirements);
 }
 

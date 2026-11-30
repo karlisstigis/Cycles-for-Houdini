@@ -97,6 +97,8 @@ struct RenderSession::Impl {
     std::optional<Matrix> dicing_matrix;
   };
   SessionConfig config;
+  // Cache folders where texture copies could not be written; reported as a render warning.
+  std::shared_ptr<TextureCacheReport> texture_cache_report = std::make_shared<TextureCacheReport>();
   // Refit Meshes While Interacting: refits in a row per mesh since its last build; a mesh is
   // rebuilt after mesh_refit_limit refits so a long drag cannot keep a degraded structure.
   static constexpr int mesh_refit_limit = 16;
