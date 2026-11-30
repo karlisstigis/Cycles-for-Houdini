@@ -24,6 +24,9 @@ parser.add_argument("--blender-rop", action="store_true", help="Also exercise a 
 args = parser.parse_args()
 folder = artifacts_root() / "texture-cache-actions" / str(time.time_ns())
 folder.mkdir(parents=True)
+# The ROP's default Cache Folder is $HIP/cycles_tx: keep the unsaved scene inside the artifacts.
+(folder / "scene").mkdir()
+hou.hipFile.setName(str(folder / "scene" / "cache-actions.hip"))
 native = ch.load()
 original = OCIO.GetCurrentConfig()
 original_path = hou.getenv("OCIO")
@@ -80,7 +83,7 @@ def run_manual(path, *, portable=False, tiles=False):
     before = {item["source"]: Path(item["source"]).read_bytes() for item in items}
     generated = cache.generate(items, native.texture_cache_generate)
     assert len(generated["generated"]) == len(items) and not generated["errors"], generated
-    assert all(cache._owned(item["source"], item["destination"]) for item in items)
+    assert all(cache._owned(item["source"], item["destination"], item["folder"]) for item in items)
     reused = cache.generate(items, native.texture_cache_generate)
     assert len(reused["reused"]) == len(items) and not reused["errors"], reused
     legacy = Path(items[0]["destination"]).with_name(Path(items[0]["source"]).name + ".7-" + "f" * 32 + ".tx")
@@ -141,7 +144,9 @@ with ch.Session(
     center = np.asarray(pixels).reshape((8, 8, 4))[4, 4]
     assert np.allclose(center, (0.25, 0.5, 0.75, 1), rtol=0, atol=1e-5), center
 auto_items = plan(material(auto))
-assert auto_items and all(cache._owned(item["source"], item["destination"]) for item in auto_items), auto_items
+assert auto_items and all(cache._owned(item["source"], item["destination"], item["folder"]) for item in auto_items), (
+    auto_items
+)
 automatic = cache.clear(auto_items)
 assert len(automatic["cleared"]) == len(auto_items) and not automatic["errors"], automatic
 reports.append(dict(automatic=automatic))
@@ -170,6 +175,7 @@ def rop_actions(rop, original_sources, label):
         generated = rop.cachedUserData("cycles_houdini.texture_cache")
         assert generated["action"] == "generate" and generated["generated"] and not generated["errors"], generated
         assert all(Path(path).is_file() for path in generated["generated"]), generated
+        assert all(Path(path).parent == folder / "scene" / "cycles_tx" for path in generated["generated"]), generated
         rop.parm("texture_cache_clear").pressButton()
         cleared = rop.cachedUserData("cycles_houdini.texture_cache")
         assert cleared["action"] == "clear" and not cleared["errors"], cleared

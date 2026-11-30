@@ -126,7 +126,7 @@ def test_layout_authors_schema_and_retains_hidden_internal_parameters(monkeypatc
         (
             "ch_performance_texture_cache",
             "use_texture_cache",
-            ("auto_texture_cache", "texture_cache_generate", "texture_cache_clear"),
+            ("auto_texture_cache", "texture_cache_folder", "texture_cache_generate", "texture_cache_clear"),
         ),
         (
             "ch_image_output_film_transparency",

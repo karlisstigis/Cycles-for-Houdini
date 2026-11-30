@@ -399,7 +399,7 @@
           "scripts/verify-upstream-patches.py"
         ],
         "related_fixture": "tests/houdini_texture_cache_smoke.py",
-        "fixture_sha256": "9008e3b14b20ad490e29e7cdf100544133384878c1d4691fcbdaa8b6e9911ad7",
+        "fixture_sha256": "28e8015ac85ae18e1c933f4ef5c1428224f105057189fc559757c9798040173c",
         "fixture_contract": "Exercise upstream tiled image caching with independent color expectations.",
         "assert_statements": 12,
         "unittest_assert_calls": 0,

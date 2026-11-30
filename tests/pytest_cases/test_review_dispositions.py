@@ -22,7 +22,8 @@ def test_every_original_unmapped_case_has_reviewed_execution_requirements():
     # Independent Shape Frame/detail isolation, its timeline GUI gate and fixture.
     # Retain the DLSS sample-count disposition and add five Threads runtime/support/build entries.
     # The artist-scene Blender hull review and viewport frame benchmark each require a human.
-    assert len(review["entries"]) == 204
+    # The texture cache folder regression joins the texture cache actions regression.
+    assert len(review["entries"]) == 205
     for name, record in review["entries"].items():
         assert (ROOT / "tests" / name).is_file()
         assert record["purpose"] and record["reason"]

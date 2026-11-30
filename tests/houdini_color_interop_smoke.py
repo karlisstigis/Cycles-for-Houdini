@@ -192,7 +192,7 @@ def clean_cache(session, path, expected_id):
     revision = info["revision"]
     assert info["portable_decode_bytes"] == 256 * 256 * 16, info
     assert info["portable_cache_format"] == "float32 RGBA OpenEXR, 64x64 tiles, mipmaps", info
-    files = list((path.parent / "cycles_houdini" / revision).glob(path.name + ".*.tx"))
+    files = list((path.parent / "cycles_tx").glob(path.name + ".*.tx"))
     assert len(files) == 1, (path, files, revision)
     reader = OIIO.ImageInput.open(str(files[0]))
     assert reader
@@ -534,7 +534,7 @@ try:
                     )
                     blocked = destination / ("blocked-cache-cpu" if device == "CPU" else "blocked-cache-optix")
                     blocked.mkdir(exist_ok=True)
-                    (blocked / "cycles_houdini").write_text("A file intentionally blocks optional cache creation.")
+                    (blocked / "cycles_tx").write_text("A file intentionally blocks optional cache creation.")
                     path = write(blocked / "portable.exr", {"colorInteropID": "lin_ap0_scene"})
                     check = render_input(
                         session,
@@ -545,7 +545,7 @@ try:
                         "Unwritable portable cache retains source conversion",
                         "colorInteropID",
                     )
-                    assert (blocked / "cycles_houdini").is_file()
+                    assert (blocked / "cycles_tx").is_file()
                     assert not list(blocked.rglob("*.tx"))
                     check["cache_creation_blocked"] = True
                     checks.append(check)

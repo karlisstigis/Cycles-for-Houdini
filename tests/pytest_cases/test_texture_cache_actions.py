@@ -11,46 +11,98 @@ from cycles_houdini import texture_cache as cache
 pytestmark = [pytest.mark.pure, pytest.mark.cpu]
 
 
-def derivative(source, revision="a" * 32, *, portable=False, owned=True):
-    suffix = ".portable-" if portable else ".7-"
-    output = source.parent / "cycles_houdini" / revision / (source.name + suffix + "b" * 32 + ".tx")
+def derivative(source, revision="a" * 32, *, portable=False, owned=True, folder=None):
+    """A generated copy: in the cache folder (``folder``, or ``cycles_tx`` beside the image), or with
+    ``folder=False`` in the earlier per-revision layout with its version 1 marker."""
+    suffix = ".portable-" if portable else ".0-"
+    if folder is False:
+        output = source.parent / "cycles_houdini" / revision / (source.name + suffix + "b" * 32 + ".tx")
+    else:
+        output = (Path(folder) if folder else source.parent / "cycles_tx") / (source.name + suffix + revision + ".tx")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(b"generated derivative bytes")
     if owned:
-        marker(source, output)
+        marker(source, output, legacy=folder is False)
     return output
 
 
-def marker(source, output):
+def marker(source, output, *, legacy=False):
     source_id = hashlib.md5(str(source).replace("\\", "/").encode("utf-8")).hexdigest()
-    Path(str(output) + ".ch-cache").write_text(
-        "\n".join((cache._PRODUCER, source_id, cache._digest(output), str(output.stat().st_size))) + "\n",
-        encoding="ascii",
-    )
+    fields = [cache._PRODUCER, source_id, cache._digest(output), str(output.stat().st_size), "16", "123", "c" * 32]
+    if legacy:
+        fields = ["cycles_houdini.generated_texture/1", *fields[1:4]]
+    Path(str(output) + ".ch-cache").write_text("\n".join(fields) + "\n", encoding="ascii")
 
 
-def test_clear_removes_only_owned_stock_and_portable_across_revisions(tmp_path):
-    source = tmp_path / "image.exr"
+def items(source, folder=None):
+    return [dict(source=str(source), folder=str(folder) if folder else "")]
+
+
+def test_resolve_folder_follows_hip_and_keeps_empty():
+    assert cache.resolve_folder("", "/scenes/a") == ""
+    assert cache.resolve_folder("   ", "/scenes/a") == ""
+    assert cache.resolve_folder("cache", "/scenes/a").endswith("/scenes/a/cache")
+    assert cache.resolve_folder("/tmp/x/../cache", "/scenes/a").endswith("/tmp/cache")
+    assert "\\" not in cache.resolve_folder("sub\\dir", "/scenes/a")
+
+
+def test_clear_removes_owned_copies_in_the_cache_folder_and_keeps_foreign_files(tmp_path):
+    library, folder = tmp_path / "library", tmp_path / "scene" / "cycles_tx"
+    library.mkdir()
+    source = library / "image.exr"
     source.write_bytes(b"original image")
-    stock = derivative(source)
-    portable = derivative(source, "c" * 32, portable=True)
-    legacy = derivative(source, "d" * 32, owned=False)
-    other_source = tmp_path / "other.exr"
+    stock = derivative(source, "1" * 32, folder=folder)
+    portable = derivative(source, "2" * 32, portable=True, folder=folder)
+    foreign = derivative(source, "3" * 32, owned=False, folder=folder)
+    unrelated = folder / "notes.txt"
+    unrelated.write_bytes(b"artist file")
+    other_source = library / "other.exr"
     other_source.write_bytes(b"unrelated original")
-    unrelated = derivative(other_source)
-    beside = tmp_path / "image.tx"
-    beside.write_bytes(b"original user tx")
+    other = derivative(other_source, "4" * 32, folder=folder)
+    same_name = tmp_path / "elsewhere" / "image.exr"
+    same_name.parent.mkdir()
+    same_name.write_bytes(b"same file name, other folder")
+    same_name_copy = derivative(same_name, "5" * 32, folder=folder)
 
-    result = cache.clear([dict(source=str(source), destination=str(stock))])
+    result = cache.clear(items(source, folder))
 
     assert set(result["cleared"]) == {str(stock), str(portable)}
     assert not result["errors"]
+    assert str(foreign) in result["skipped"] and str(same_name_copy) in result["skipped"]
+    assert foreign.exists() and unrelated.exists() and other.exists() and same_name_copy.exists()
     assert source.read_bytes() == b"original image"
-    assert beside.read_bytes() == b"original user tx"
-    assert legacy.exists() and unrelated.exists()
-    assert str(legacy) in result["skipped"]
-    assert not Path(str(stock) + ".ch-cache").exists()
-    assert stock.parent.is_dir()  # No recursive delete or folder cleanup.
+    assert folder.is_dir()  # A chosen cache folder is never removed.
+    assert sorted(path.name for path in library.iterdir()) == ["image.exr", "other.exr"]
+
+
+def test_clear_removes_owned_old_layout_copies_with_version_1_markers(tmp_path):
+    source = tmp_path / "image.exr"
+    source.write_bytes(b"original image")
+    emptied = derivative(source, "a" * 32, folder=False)
+    kept_folder = derivative(source, "b" * 32, folder=False)
+    foreign = derivative(source, "b" * 32, portable=True, owned=False, folder=False)
+    scene_folder = tmp_path / "scene" / "cycles_tx"
+
+    result = cache.clear(items(source, scene_folder))
+
+    assert set(result["cleared"]) == {str(emptied), str(kept_folder)}
+    assert not result["errors"] and str(foreign) in result["skipped"]
+    assert not emptied.parent.exists()  # Emptied revision folders are removed.
+    assert foreign.exists() and foreign.parent.is_dir()
+    assert (tmp_path / "cycles_houdini").is_dir()
+    foreign.unlink()
+    assert not cache.clear(items(source, scene_folder))["errors"]
+    assert not (tmp_path / "cycles_houdini").exists()
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["image.exr"]
+
+
+def test_clear_beside_images_removes_the_emptied_cycles_tx_folder(tmp_path):
+    source = tmp_path / "image.exr"
+    source.write_bytes(b"original image")
+    copy = derivative(source)
+    result = cache.clear(items(source))
+    assert result["cleared"] == [str(copy)] and not result["errors"]
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["image.exr"]
 
 
 def test_clear_keeps_replaced_contents_and_forged_source_marker(tmp_path):
@@ -106,8 +158,22 @@ def test_generate_uses_opaque_native_plan_and_preserves_unowned_targets(tmp_path
 @pytest.mark.parametrize("name", ["image.exr.tx", "image.exr.7-hijack.tx", "other.exr.7-" + "a" * 32 + ".tx"])
 def test_generate_rejects_non_native_names(tmp_path, name):
     source = tmp_path / "image.exr"
-    target = tmp_path / "cycles_houdini" / ("a" * 32) / name
+    target = tmp_path / "cycles_tx" / name
     result = cache.generate([dict(source=str(source), destination=str(target), handle=None)], lambda _: pytest.fail())
+    assert result["errors"] and not target.exists()
+
+
+@pytest.mark.parametrize("where", ["source folder", "old layout", "other folder"])
+def test_generate_writes_only_into_the_items_cache_folder(tmp_path, where):
+    source = tmp_path / "image.exr"
+    name = source.name + ".0-" + "a" * 32 + ".tx"
+    target = {
+        "source folder": tmp_path / name,
+        "old layout": tmp_path / "cycles_houdini" / ("a" * 32) / name,
+        "other folder": tmp_path / "elsewhere" / name,
+    }[where]
+    item = dict(source=str(source), destination=str(target), folder=str(tmp_path / "scene" / "cycles_tx"), handle=None)
+    result = cache.generate([item], lambda _: pytest.fail())
     assert result["errors"] and not target.exists()
 
 

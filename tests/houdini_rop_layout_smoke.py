@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 import hou
 from cycles_houdini import native_scene, device_selection, rop_controls, materials, output
+from cycles_houdini.rop.rop_layout import ensure_ipr_settings_layout
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--device", default="CPU")
@@ -117,7 +118,7 @@ def check_layout(node):
         (
             ("Performance", "Texture Cache"),
             "use_texture_cache",
-            ("auto_texture_cache", "texture_cache_generate", "texture_cache_clear"),
+            ("auto_texture_cache", "texture_cache_folder", "texture_cache_generate", "texture_cache_clear"),
         ),
         (
             ("Image Output", "Film", "Transparent"),
@@ -153,7 +154,13 @@ for state in (0, 1):
     pass_fixture.parm(rop, "transparent_background").set(state)
     pass_fixture.parm(rop, "transparent_glass").set(state)
     rop.updateParmStates()
-    for name in ("tile_size", "auto_texture_cache", "transparent_glass", "transparent_roughness_threshold"):
+    for name in (
+        "tile_size",
+        "auto_texture_cache",
+        "texture_cache_folder",
+        "transparent_glass",
+        "transparent_roughness_threshold",
+    ):
         assert pass_fixture.parm(rop, name).isDisabled() == (not state), (name, state)
 pass_fixture.parm(rop, "transparent_background").set(1)
 pass_fixture.parm(rop, "transparent_glass").set(0)
@@ -194,6 +201,23 @@ rop.setParmTemplateGroup(stale)
 checks.append(
     "A stored per-node layout is rebuilt from the definition; new controls appear in place and spare parameters survive"
 )
+# A ROP saved before Cache Folder existed: Houdini gives it the definition's default and appends it at the
+# root of the stored per-node layout; opening the scene moves it beside Auto Generate.
+assert pass_fixture.parm(rop, "texture_cache_folder").unexpandedString() == "$HIP/cycles_tx"
+stale = rop.parmTemplateGroup()
+stale.remove("texture_cache_folder")
+rop.setParmTemplateGroup(stale)
+ensure_ipr_settings_layout(rop)
+texture_cache = [p.name() for p in rop.parmTemplateGroup().findFolder(("Performance", "Texture Cache")).parmTemplates()]
+assert texture_cache == [
+    "auto_texture_cache",
+    "texture_cache_folder",
+    "texture_cache_generate",
+    "texture_cache_clear",
+], texture_cache
+assert pass_fixture.parm(rop, "texture_cache_folder").unexpandedString() == "$HIP/cycles_tx"
+assert not ensure_ipr_settings_layout(rop)
+checks.append("A stored layout without Cache Folder gets it beside Auto Generate with the $HIP/cycles_tx default")
 check_layout(rop)
 checks.append("Current controls have one owner and no compatibility fields or empty folders")
 pass_fixture.parm(rop, "resolution_percent").set(50)

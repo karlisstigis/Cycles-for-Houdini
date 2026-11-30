@@ -5903,6 +5903,7 @@
     "houdini_texture_auto_ipr_smoke.py",
     "houdini_texture_auto_smoke.py",
     "houdini_texture_cache_actions_smoke.py",
+    "houdini_texture_cache_folder_smoke.py",
     "houdini_texture_cache_progress_smoke.py",
     "houdini_texture_cache_smoke.py",
     "houdini_texture_ipr_smoke.py",

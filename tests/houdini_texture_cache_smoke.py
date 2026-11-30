@@ -84,7 +84,9 @@ for device in ("CPU", ch.default_device()):
             assert np.allclose(updated, (0.7, 0.3, 1.2), atol=0.001, rtol=0), updated
             if generate:
                 new_files = list(folder.rglob("*.tx"))
-                assert len(new_files) > len(files), "Revision did not isolate the derived cache"
+                # The changed image replaced its copy in place instead of adding another file.
+                assert sorted(new_files) == sorted(files), (files, new_files)
+                assert all(file.parent == folder / "cycles_tx" for file in new_files), new_files
             else:
                 new_files = []
             reports.append(
@@ -105,7 +107,7 @@ for device in ("CPU", ch.default_device()):
 report = dict(
     result="passed",
     cases=reports,
-    scope="Functional cache routes and revision isolation on small textures. Timing is diagnostic; large-scene cache performance and disk-retention budgets remain separate gates.",
+    scope="Functional cache routes and in-place replacement of a changed image's copy on small textures. Timing is diagnostic; large-scene cache performance and disk-retention budgets remain separate gates.",
 )
 (destination / "houdini-texture-cache-smoke.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 print(json.dumps(report))

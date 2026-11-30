@@ -1675,6 +1675,21 @@
         ]
       }
     },
+    "houdini_texture_cache_folder_smoke.py": {
+      "category": "automated",
+      "purpose": "The ROP Cache Folder (default $HIP/cycles_tx, custom, relative, empty beside each image) is used by the Generate and Clear buttons, Auto Generate in final and SOHO renders and stays out of the image folders; equally named images, changed images, other colour treatments, old-layout copies, unwritable folders and UDIM tile culling without Auto Generate.",
+      "reason": "Self-contained CPU native regression through the real ROP buttons, the ROP session configuration and a SOHO render. Registration is not execution evidence.",
+      "automation": {
+        "executor": "native",
+        "backends": [
+          "CPU"
+        ],
+        "arguments": [
+          "--report",
+          "{output}/report.json"
+        ]
+      }
+    },
     "houdini_blender_reference_hulls_gui_smoke.py": {
       "category": "gui",
       "purpose": "Native Scene Viewer hull drawing remains visible after async validation, adding a separate object row, and collection whole/member transitions.",

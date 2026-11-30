@@ -129,6 +129,8 @@ rop.setParms(
         world_source="color",
     )
 )
+# Keep the generated copy in this test's folder rather than beside the unsaved scene ($HIP).
+rop.parm("texture_cache_folder").set((folder / "cycles_tx").as_posix())
 
 
 def press(action):
