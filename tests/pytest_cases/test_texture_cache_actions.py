@@ -75,6 +75,27 @@ def test_clear_removes_owned_copies_in_the_cache_folder_and_keeps_foreign_files(
     assert sorted(path.name for path in library.iterdir()) == ["image.exr", "other.exr"]
 
 
+def test_clear_counts_equally_named_images_in_a_shared_folder_once(tmp_path):
+    folder = tmp_path / "scene" / "cycles_tx"
+    sources = []
+    for name in ("rocks", "moss", "unused"):
+        source = tmp_path / "library" / name / "albedo.exr"
+        source.parent.mkdir(parents=True)
+        source.write_bytes(b"original " + name.encode())
+        sources.append(source)
+    rocks, moss = derivative(sources[0], "1" * 32, folder=folder), derivative(sources[1], "2" * 32, folder=folder)
+    unused = derivative(sources[2], "3" * 32, folder=folder)
+
+    result = cache.clear(items(sources[0], folder) + items(sources[1], folder))
+
+    assert sorted(result["cleared"]) == sorted([str(rocks), str(moss)]) and not result["errors"]
+    # The copy of an image the scene does not use is left alone and reported once, not once per image.
+    assert result["skipped"] == [str(unused)]
+    assert unused.exists()
+    result = cache.clear(items(sources[0], folder) + items(sources[1], folder))
+    assert not result["cleared"] and result["skipped"] == [str(unused)]
+
+
 def test_clear_removes_owned_old_layout_copies_with_version_1_markers(tmp_path):
     source = tmp_path / "image.exr"
     source.write_bytes(b"original image")

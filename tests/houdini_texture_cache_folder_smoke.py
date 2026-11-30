@@ -255,7 +255,7 @@ checks.append("An empty field keeps copies beside the image in cycles_tx")
 # 6. Two images with the same file name from two folders in one shared folder.
 wood_items, metal_items = plan(wood, shared.as_posix()), plan(metal, shared.as_posix())
 result = cache.generate(wood_items + metal_items, native.texture_cache_generate)
-assert len(result["generated"]) == 2 and not result["errors"], result
+assert len(result["generated"]) == 2 and not result["errors"] and not result["skipped"], result
 names = copies(shared, "albedo.exr")
 assert len(names) == 2, names
 wood_copy, metal_copy = Path(wood_items[0]["destination"]), Path(metal_items[0]["destination"])
@@ -302,7 +302,8 @@ unrelated = shared / "readme.txt"
 unrelated.write_text("artist notes")
 result = cache.clear(wood_items + metal_items + treatments)
 assert len(result["cleared"]) == 4 and not result["errors"], result
-assert str(foreign) in result["skipped"], result
+# Equally named images do not report each other's copies; only the foreign file is skipped, once.
+assert result["skipped"] == [str(foreign)], result
 assert foreign.read_bytes() == b"made by someone else" and unrelated.read_text() == "artist notes"
 assert sorted(path.name for path in shared.iterdir()) == sorted([foreign.name, unrelated.name])
 checks.append("Clear removes only owned copies and leaves foreign files and the folder")

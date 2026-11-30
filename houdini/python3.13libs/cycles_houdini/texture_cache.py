@@ -162,8 +162,11 @@ def clear(items, progress=None):
     """Unlink positively identified derivatives for the scene's file sources.
 
     Looks in each image's current cache folder and in the earlier per-revision layout beside the image.
+    In a shared folder, equally named images see each other's copies; a copy is reported as skipped once,
+    and only when none of the scene's images owns it.
     """
     report = dict(action="clear", cleared=[], skipped=[], errors=[])
+    left = {}  # Candidates no source has removed yet, in first-seen order.
     folders = {}
     for item in items:
         if not item["source"].startswith("op:"):
@@ -209,18 +212,20 @@ def clear(items, progress=None):
                         continue
                     if progress:
                         progress(index / max(len(sources), 1), str(candidate))
-                    if os.path.normcase(os.path.abspath(candidate)) in original_paths:
-                        report["skipped"].append(str(candidate))
+                    key = os.path.normcase(os.path.abspath(candidate))
+                    if key in original_paths:
+                        left.setdefault(key, str(candidate))
                         continue
                     try:
                         if not _owned(source_text, candidate, folder, legacy=is_legacy):
-                            report["skipped"].append(str(candidate))
+                            left.setdefault(key, str(candidate))
                             continue
                         # Recheck path identity immediately before each unlink.
                         _destination(source, candidate, folder, legacy=is_legacy)
                         marker = _plain_path(str(candidate) + ".ch-cache")
                         candidate.unlink()
                         marker.unlink()
+                        left.pop(key, None)
                         report["cleared"].append(str(candidate))
                     except (OSError, ValueError, UnicodeError) as error:
                         report["errors"].append(dict(source=str(candidate), message=str(error)))
@@ -231,6 +236,8 @@ def clear(items, progress=None):
                 _remove_empty(legacy_root)
         except (OSError, ValueError, RuntimeError) as error:
             report["errors"].append(dict(source=source_text, message=str(error)))
+    cleared = {os.path.normcase(os.path.abspath(path)) for path in report["cleared"]}
+    report["skipped"] = [path for key, path in left.items() if key not in cleared]
     if progress:
         progress(1.0, "Complete")
     return report
