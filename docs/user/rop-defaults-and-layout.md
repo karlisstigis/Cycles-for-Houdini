@@ -40,9 +40,11 @@ final output. Full-frame host output and final denoising still need their normal
 memory; GPU denoising can therefore remain a memory limit. Temporary tile files
 are removed when processing finishes or the render session closes.
 
-**Texture Cache** has an enable checkbox in its header, **Auto Generate**, and
-**Generate / Clear** actions. See [texture-cache actions](native-textures.md#texture-cache-actions)
-for their scope. **Image Output → Film → Transparent** uses the same header
+**Texture Cache** has an enable checkbox in its header, **Auto Generate**,
+**Cache Folder** (default `$HIP/cycles_tx`; empty keeps the files beside each
+image) and **Generate / Clear** actions. See [texture-cache actions](native-textures.md#texture-cache-actions)
+and [cache folder](native-textures.md#cache-folder) for their scope. Scenes saved
+before Cache Folder existed get it with its default when opened. **Image Output → Film → Transparent** uses the same header
 checkbox pattern, with **Transparent Glass** and **Roughness Threshold** inside.
 These layout changes retain the existing transparency parameter names and values.
 

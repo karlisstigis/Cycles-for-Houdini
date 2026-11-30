@@ -89,7 +89,7 @@ TOOLTIPS = {
     "filter_width": "Reconstruction filter width in pixels. Larger values soften the image.",
     "mist_falloff": "Curve used to map distance between Mist Start and Mist Depth into the normalized Mist pass.",
     "use_texture_cache": "Use Cycles texture-cache files when available for texture loading and memory management.",
-    "auto_texture_cache": "Generate missing or outdated Cycles texture-cache files automatically when rendering. This adds preprocessing time and disk usage. Generate and Clear manage the current ROP textures manually.",
+    "auto_texture_cache": "Generate missing or outdated Cycles texture-cache files in the Cache Folder automatically when rendering. This adds preprocessing time and disk usage. Generate and Clear manage the current ROP textures manually.",
     "device_mode": "Render on the CPU alone or on explicitly selected GPUs. GPU mode requires at least one checked device.",
     "compute_backend": "Backend shared by the selected GPUs. OptiX requires compatible NVIDIA hardware; CUDA uses the CUDA backend.",
     "device_refresh": "Rescan render devices, retaining saved selections by physical GPU identity. Unavailable selected devices remain visible.",

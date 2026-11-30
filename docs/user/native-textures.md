@@ -26,6 +26,45 @@ generation. Clearing disk derivatives does not evict images already resident in 
 running render session. If Auto Generate is enabled, a subsequent load may create
 the derivatives again.
 
+### Cache folder
+
+**Cache Folder** sets where the derivatives go. The default, `$HIP/cycles_tx`,
+keeps them with the scene, so texture libraries and other image folders are never
+filled with generated files. The field is evaluated like any Houdini path:
+variables and expressions work, and a relative path is relative to the scene
+folder (`$HIP`). An empty field keeps each derivative beside its image, in a
+`cycles_tx` subfolder (Blender's behaviour, with this renderer's folder name).
+Auto Generate during interactive, final and SOHO batch rendering, and the
+Generate and Clear buttons, all use the same evaluated folder. On a farm, each
+machine evaluates `$HIP` itself.
+
+A derivative is named after its image, for example
+`albedo.png.0-3F2A…C81.tx`, exactly as Cycles in Blender names it. The 32
+characters after the image name describe how the image is converted: the
+working-space primaries, input color space, alpha handling and, in a shared
+folder, the image's location relative to that folder. Two images with the same
+name from different folders, or the same image read with a different color space
+or alpha mode, therefore get separate files. Images that need the host-side color
+conversion use `<image name>.portable-<…>.tx`. A changed image replaces its
+derivative instead of adding another file, and an outdated derivative is never
+used: each derivative has a small `.ch-cache` record of the image size and
+modification time and of the OCIO configuration it was made with. A derivative
+made under another OCIO configuration that uses the same color-space name and
+working space is made again in place. Without Auto Generate an outdated
+derivative is ignored and the original image is rendered; UDIM sets then still
+load only the tiles that meshes use in final renders, as in Blender.
+
+If the folder cannot be created or written, rendering continues from the original
+images and the viewer status line and final-render log show a warning naming the
+folder. Generate lists the folder in its errors.
+
+Earlier versions wrote derivatives to `<image folder>/cycles_houdini/<32
+characters>/`. Those copies are no longer read. **Clear** also removes the
+renderer's own copies of the scene's textures from there, and the emptied
+folders, so a texture library filled earlier can be cleaned from any scene that
+uses it. A `cycles_tx` folder beside an image is likewise removed once Clear has
+emptied it; a chosen Cache Folder is never removed.
+
 ### Image nodes
 
 Inside a Cycles material, create **Image Texture**, choose an image, and connect
@@ -58,8 +97,8 @@ reverse the expected green-channel direction. **Bump** evaluates height
 derivatives through Cycles. Engine-generated derivative sample parameters are
 excluded from authoring and cannot be set through the graph API.
 
-The **Texture Cache** and **Auto Generate** settings recreate the shared session
-and also apply to SOHO batch rendering. Automatic generation is off by default.
+The **Texture Cache**, **Auto Generate** and **Cache Folder** settings recreate the
+shared session and also apply to SOHO batch rendering. Automatic generation is off by default.
 Reading and generating tiled images uses Cycles and OpenImageIO; the actions
 above manage those derivatives rather than adding another pixel cache.
 
@@ -74,7 +113,8 @@ invalid tiles and missing coordinates produce a visible error.
 Each image revision contributes two internal numeric shader sockets. They
 participate in engine graph equality and displacement hashing, without adding
 one permanent interned string per revision. The image-manager key and derived
-cache namespace use owned strings. An unchanged camera retains the existing
+cache namespace use owned strings; the namespace is part of the image identity and
+does not name a folder on disk. An unchanged camera retains the existing
 shader/image resources. Surface-only texture edits retain unchanged true
 displacement; height-file edits rebuild displacement from the owned original
 mesh, including its UV seams.

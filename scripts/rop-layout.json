@@ -1472,6 +1472,12 @@
             "hide_label": false
           },
           {
+            "name": "texture_cache_folder",
+            "label": "Cache Folder",
+            "join": false,
+            "hide_label": false
+          },
+          {
             "name": "texture_cache_generate",
             "label": "Generate",
             "join": true,

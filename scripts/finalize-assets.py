@@ -112,18 +112,28 @@ def render_parameters(definition):
         help="Final-render tile width and height in pixels. Smaller tiles reduce render-buffer memory and may increase render time. Cycles can round this size for device alignment.",
     )
     remaining["auto_texture_cache"].setConditional(hou.parmCondType.DisableWhen, "{ use_texture_cache == 0 }")
+    remaining["texture_cache_folder"] = hou.StringParmTemplate(
+        "texture_cache_folder",
+        "Cache Folder",
+        1,
+        default_value=("$HIP/cycles_tx",),
+        string_type=hou.stringParmType.FileReference,
+        file_type=hou.fileType.Directory,
+        disable_when="{ use_texture_cache == 0 }",
+        help="Folder for the texture cache files that Auto Generate and Generate create, so texture libraries and other image folders stay untouched. Files are named after their image. A relative path is relative to the scene folder ($HIP). Empty keeps the files beside each image, in a cycles_tx subfolder. Live, final and batch renders and the Generate and Clear buttons all use this folder.",
+    )
     for name, label, action, help_text in (
         (
             "texture_cache_generate",
             "Generate",
             "generate_from_rop",
-            "Generate Cycles cache files for the textures used by this ROP at the current frame. Existing current cache files are reused.",
+            "Generate Cycles cache files in the Cache Folder for the textures used by this ROP at the current frame. Existing current cache files are reused; outdated ones are replaced.",
         ),
         (
             "texture_cache_clear",
             "Clear",
             "clear_from_rop",
-            "Clear generated Cycles cache files belonging to textures used by this ROP at the current frame. Source textures are preserved.",
+            "Clear generated Cycles cache files belonging to textures used by this ROP at the current frame, from the Cache Folder and from the cycles_houdini folders that earlier versions created beside the images. Source textures and files the renderer did not make are preserved.",
         ),
     ):
         remaining[name] = hou.ButtonParmTemplate(
@@ -453,7 +463,7 @@ def render_parameters(definition):
                 section(
                     "ch_texture_cache",
                     "Texture Cache",
-                    "use_texture_cache auto_texture_cache texture_cache_generate texture_cache_clear",
+                    "use_texture_cache auto_texture_cache texture_cache_folder texture_cache_generate texture_cache_clear",
                 ),
             ],
         )

@@ -65,6 +65,18 @@ def ensure_ipr_settings_layout(node):
                 group.remove(indices)
             group.insertBefore(anchor, template)
             changed = True
+    # Scenes saved before the Cache Folder existed receive it with its default; an older per-node layout
+    # gets it at the root, so move it beside Auto Generate in Texture Cache.
+    name = "texture_cache_folder"
+    anchor = "auto_texture_cache"
+    if definition is not None:
+        template = definition.parmTemplateGroup().find(name)
+        indices, anchor_indices = group.findIndices(name), group.findIndices(anchor)
+        if template and len(anchor_indices) > 1 and indices != anchor_indices[:-1] + (anchor_indices[-1] + 1,):
+            if indices:
+                group.remove(indices)
+            group.insertAfter(anchor, template)
+            changed = True
     adaptive = group.find("tessellation_update")
     if adaptive and adaptive.label() == "Tessellation Update":
         adaptive.setLabel("Adaptive Subdivision Update")
