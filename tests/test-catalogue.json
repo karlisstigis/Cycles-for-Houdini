@@ -2871,6 +2871,24 @@
       ]
     },
     {
+      "test": "houdini_camera_framing_smoke.py",
+      "report": "artifacts/stage2/cameras/framing/report.json",
+      "backends": [
+        "CPU",
+        "OPTIX"
+      ],
+      "backend_policy": "selectable",
+      "options": [
+        "--device",
+        "--report"
+      ],
+      "depends_on": [],
+      "prerequisites": [
+        "verified-build",
+        "houdini-sdk"
+      ]
+    },
+    {
       "test": "houdini_sampled_attribute_displacement_smoke.py",
       "report": "artifacts/stage2/displacement/houdini-sampled-attribute-displacement-smoke.json",
       "backends": [
@@ -5394,6 +5412,7 @@
     "houdini_camera_dof_motion_native_gui_smoke.py",
     "houdini_camera_dof_motion_smoke.py",
     "houdini_camera_focus_capture_guard_smoke.py",
+    "houdini_camera_framing_smoke.py",
     "houdini_camera_intrinsic_motion_gui_smoke.py",
     "houdini_camera_intrinsic_motion_native_gui_smoke.py",
     "houdini_camera_intrinsic_motion_smoke.py",

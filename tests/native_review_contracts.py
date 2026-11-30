@@ -98,6 +98,7 @@ def main():
     try:
         targets = [
             "ch_dicing_contracts",
+            "ch_camera_projection_contracts",
             "ch_ipc_contracts",
             "ch_frame_publication_contracts",
             "ch_platform_contracts",

@@ -93,7 +93,7 @@ def test_fast_qualification_requires_the_official_plan_and_reports(tmp_path, def
         assert result.returncode == 0, result.stderr
 
 
-@pytest.mark.parametrize("tier,count", [("fast", 17), ("extended", 29), ("nightly", 531)])
+@pytest.mark.parametrize("tier,count", [("fast", 18), ("extended", 30), ("nightly", 533)])
 def test_full_ordered_payload_preserves_pre_migration_plan_with_readiness_case(tier, count):
     before = json.loads((ROOT / "tests/fixtures/runner-plan-before-stage4.json").read_text())
     actual = planner.tier_cases(tier, before["destination"])
@@ -219,6 +219,22 @@ def test_full_ordered_payload_preserves_pre_migration_plan_with_readiness_case(t
     ]
     assert [row for row in actual if row["test"] == "community_build_test.py"] == community
     additions += community
+    # The camera framing check (wide, square and tall images) runs on CPU in the fast
+    # and extended tiers, and on both backends from the catalogue in nightly.
+    framing_report = "artifacts/stage2/cameras/framing/report.json"
+    framing = [
+        dict(
+            test="houdini_camera_framing_smoke.py",
+            device=backend,
+            report=framing_report,
+            arguments=["--device", backend] if tier == "nightly" else [],
+            gui=False,
+            prerequisites=["verified-build", "houdini-sdk"],
+        )
+        for backend in (("CPU", "OPTIX") if tier == "nightly" else ("CPU",))
+    ]
+    assert [row for row in actual if row["test"] == "houdini_camera_framing_smoke.py"] == framing
+    additions += framing
     assert [row for row in actual if row not in additions] == before["plans"][tier]
 
 
@@ -816,7 +832,7 @@ def test_opt_in_domain_and_generic_recipes_collect_each_backend_identity_once(tm
     )
     ids = [line.rsplit("[", 1)[1].removesuffix("]") for line in result.stdout.splitlines() if "::test_" in line]
     expected = [row["test"].removesuffix(".py") + "-" + row["device"] for row in planner.catalogue_cases()]
-    assert len(ids) == len(set(ids)) == 522
+    assert len(ids) == len(set(ids)) == 524
     assert {
         "houdini_shader_preview_displacement_smoke-CPU",
         "houdini_shader_preview_displacement_smoke-OPTIX",

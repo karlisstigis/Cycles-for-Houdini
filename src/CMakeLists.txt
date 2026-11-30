@@ -188,6 +188,13 @@ target_include_directories(ch_frame_publication_contracts SYSTEM PRIVATE "${HOUD
 target_link_libraries(ch_frame_publication_contracts PRIVATE ch_core)
 set_target_properties(ch_frame_publication_contracts PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
+add_executable(ch_camera_projection_contracts harness/camera_projection_contracts.cpp)
+target_compile_features(ch_camera_projection_contracts PRIVATE cxx_std_20)
+target_include_directories(ch_camera_projection_contracts SYSTEM PRIVATE ${OPENVDB_INCLUDE_DIRS} ${TBB_INCLUDE_DIRS} ${EMBREE_INCLUDE_DIRS})
+target_include_directories(ch_camera_projection_contracts PRIVATE "${CH_CYCLES_SOURCE}")
+target_link_libraries(ch_camera_projection_contracts PRIVATE ch_core)
+set_target_properties(ch_camera_projection_contracts PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
 add_executable(ch_platform_contracts harness/platform_contracts.cpp)
 target_link_libraries(ch_platform_contracts PRIVATE ch_platform)
 set_target_properties(ch_platform_contracts PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")

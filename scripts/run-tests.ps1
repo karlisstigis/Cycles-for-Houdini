@@ -255,6 +255,7 @@ $testCases=@(
       @('houdini_camera_local_volume_origin_smoke.py','artifacts/stage2/cameras/local-volume-origin/report.json'),
       @('houdini_camera_sampling_smoke.py','artifacts/stage2/cameras/sampling/report.json'),
       @('houdini_panorama_coverage_smoke.py','artifacts/stage2/cameras/panorama/report.json'),
+      @('houdini_camera_framing_smoke.py','artifacts/stage2/cameras/framing/report.json'),
     @('houdini_sampled_attribute_displacement_smoke.py','artifacts/stage2/displacement/houdini-sampled-attribute-displacement-smoke.json'),
     @('houdini_nominal_binding_recovery_smoke.py','artifacts/stage3/materials/recovery/houdini-nominal-binding-recovery-smoke.json'),
     @('houdini_geometry_binding_recovery_smoke.py','artifacts/stage3/materials/recovery/houdini-geometry-binding-recovery-smoke.json'),

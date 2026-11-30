@@ -140,6 +140,7 @@ def tier_cases(tier, destination):
         ("core_snapshot_retention_smoke.py", "artifacts/stage1/snapshots/core-snapshot-retention-smoke.json"),
         ("core_session_lifecycle_smoke.py", "artifacts/stage3/session-lifecycle/core-session-lifecycle-smoke.json"),
         ("houdini_transaction_contract_smoke.py", "artifacts/stage3/transactions/contract-report.json"),
+        ("houdini_camera_framing_smoke.py", "artifacts/stage2/cameras/framing/report.json"),
     ):
         case(name, report=report)
     report = destination / "binding-contract.json"
