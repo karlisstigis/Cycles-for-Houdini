@@ -58,6 +58,10 @@ function Start-Process {
         $target=Join-Path $fixtureRoot 'fixture/report.json'
         New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
         @{result='passed'} | ConvertTo-Json | Set-Content -LiteralPath $target
+        # File times come from a coarser clock than [DateTime]::UtcNow and can read several milliseconds
+        # early. A real native test takes seconds; this instant mock stamps its report with the precise
+        # clock, so the launcher's "report predates this run" check sees it as written during the run.
+        (Get-Item -LiteralPath $target).LastWriteTimeUtc=[DateTime]::UtcNow
     }
     [pscustomobject]@{Handle=0;ExitCode=0;Id=12345} |
         Add-Member -MemberType ScriptMethod -Name WaitForExit -Value {param($milliseconds)
