@@ -5813,6 +5813,7 @@
     "houdini_scene_query_displacement_native_gui_smoke.py",
     "houdini_scene_query_displacement_smoke.py",
     "houdini_selective_rls_smoke.py",
+    "houdini_shader_blender_declarations_smoke.py",
     "houdini_shader_bypass_preview_gui_smoke.py",
     "houdini_shader_bypass_preview_smoke.py",
     "houdini_shader_catalogue_smoke.py",

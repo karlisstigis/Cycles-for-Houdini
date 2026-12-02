@@ -1804,6 +1804,18 @@
         "--destination",
         "<new-owned-output-directory>"
       ]
+    },
+    "houdini_shader_blender_declarations_smoke.py": {
+      "category": "automated",
+      "purpose": "Shader defaults, ranges and layout against Blender's declarations (tests/fixtures/blender-bsdf-declarations.json, written by scripts/blender-bsdf-declarations.py). No rendering.",
+      "reason": "Self-contained authored headless native contract; optional verified --native pytest execution retains every original assertion.",
+      "automation": {
+        "executor": "native",
+        "backends": [
+          "script-declared"
+        ],
+        "arguments": []
+      }
     }
   },
   "legacy_without_disposition": [

@@ -1,0 +1,454 @@
+{
+  "schema_version": 1,
+  "generator": "scripts/blender-bsdf-declarations.py",
+  "blender_commit": "02f0899d78e374b63e7181d9061e1f7ab03419cc",
+  "scope": "Input declarations (names, types, defaults, min/max, subtypes, panels) read from Blender's node declaration files. Facts only; no Blender code.",
+  "nodes": {
+    "principled_bsdf": {
+      "blender_idname": "ShaderNodeBsdfPrincipled",
+      "source": "source/blender/nodes/shader/nodes/node_shader_bsdf_principled.cc",
+      "source_sha256": "ae908cd572590eace508d01955767bcaf3eb895267dbc6da7e5e2ecd32bc4dd2",
+      "panels": [
+        {
+          "name": "Diffuse",
+          "default_closed": true
+        },
+        {
+          "name": "Subsurface",
+          "default_closed": true
+        },
+        {
+          "name": "Specular",
+          "default_closed": true
+        },
+        {
+          "name": "Transmission",
+          "default_closed": true
+        },
+        {
+          "name": "Coat",
+          "default_closed": true
+        },
+        {
+          "name": "Sheen",
+          "default_closed": true
+        },
+        {
+          "name": "Emission",
+          "default_closed": true
+        },
+        {
+          "name": "Thin Film",
+          "default_closed": true
+        }
+      ],
+      "inputs": [
+        {
+          "name": "Base Color",
+          "id": "base_color",
+          "type": "Color",
+          "panel": null,
+          "default": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Metallic",
+          "id": "metallic",
+          "type": "Float",
+          "panel": null,
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Roughness",
+          "id": "roughness",
+          "type": "Float",
+          "panel": null,
+          "default": 0.5,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "IOR",
+          "id": "ior",
+          "type": "Float",
+          "panel": null,
+          "default": 1.5,
+          "min": 1.0,
+          "max": 1000.0,
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Alpha",
+          "id": "alpha",
+          "type": "Float",
+          "panel": null,
+          "default": 1.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Thin Wall",
+          "id": "thin_wall",
+          "type": "Bool",
+          "panel": null,
+          "default": false,
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Normal",
+          "id": "normal",
+          "type": "Vector",
+          "panel": null,
+          "link_only": true,
+          "gpu_internal": false
+        },
+        {
+          "name": "Weight",
+          "id": "weight",
+          "type": "Float",
+          "panel": null,
+          "link_only": false,
+          "gpu_internal": true
+        },
+        {
+          "name": "Diffuse Roughness",
+          "id": "diffuse_roughness",
+          "type": "Float",
+          "panel": "Diffuse",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Subsurface Weight",
+          "id": "subsurface_weight",
+          "type": "Float",
+          "panel": "Subsurface",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Subsurface Radius",
+          "id": "subsurface_radius",
+          "type": "Vector",
+          "panel": "Subsurface",
+          "default": [
+            1.0,
+            0.2,
+            0.1
+          ],
+          "min": 0.0,
+          "max": 100.0,
+          "link_only": false,
+          "gpu_internal": false,
+          "used_when": {
+            "input": "Thin Wall",
+            "value": false
+          }
+        },
+        {
+          "name": "Subsurface Scale",
+          "id": "subsurface_scale",
+          "type": "Float",
+          "panel": "Subsurface",
+          "default": 0.005,
+          "min": 0.0,
+          "max": 10.0,
+          "subtype": "PROP_DISTANCE",
+          "link_only": false,
+          "gpu_internal": false,
+          "used_when": {
+            "input": "Thin Wall",
+            "value": false
+          }
+        },
+        {
+          "name": "Subsurface IOR",
+          "id": "subsurface_ior",
+          "type": "Float",
+          "panel": "Subsurface",
+          "default": 1.4,
+          "min": 1.01,
+          "max": 3.8,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Subsurface Anisotropy",
+          "id": "subsurface_anisotropy",
+          "type": "Float",
+          "panel": "Subsurface",
+          "default": 0.0,
+          "min": -1.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Specular IOR Level",
+          "id": "specular_ior_level",
+          "type": "Float",
+          "panel": "Specular",
+          "default": 0.5,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Specular Tint",
+          "id": "specular_tint",
+          "type": "Color",
+          "panel": "Specular",
+          "default": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Anisotropic",
+          "id": "anisotropic",
+          "type": "Float",
+          "panel": "Specular",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Anisotropic Rotation",
+          "id": "anisotropic_rotation",
+          "type": "Float",
+          "panel": "Specular",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Tangent",
+          "id": "tangent",
+          "type": "Vector",
+          "panel": "Specular",
+          "link_only": true,
+          "gpu_internal": false
+        },
+        {
+          "name": "Transmission Weight",
+          "id": "transmission_weight",
+          "type": "Float",
+          "panel": "Transmission",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Transmission Dispersion Scale",
+          "id": "transmission_dispersion_scale",
+          "type": "Float",
+          "panel": "Transmission",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Transmission Dispersion Abbe Number",
+          "id": "transmission_dispersion_abbe_number",
+          "type": "Float",
+          "panel": "Transmission",
+          "default": 20.0,
+          "min": 9.0,
+          "max": 91.0,
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Coat Weight",
+          "id": "coat_weight",
+          "type": "Float",
+          "panel": "Coat",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Coat Roughness",
+          "id": "coat_roughness",
+          "type": "Float",
+          "panel": "Coat",
+          "default": 0.03,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Coat IOR",
+          "id": "coat_ior",
+          "type": "Float",
+          "panel": "Coat",
+          "default": 1.5,
+          "min": 1.0,
+          "max": 4.0,
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Coat Tint",
+          "id": "coat_tint",
+          "type": "Color",
+          "panel": "Coat",
+          "default": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Coat Normal",
+          "id": "coat_normal",
+          "type": "Vector",
+          "panel": "Coat",
+          "link_only": true,
+          "gpu_internal": false
+        },
+        {
+          "name": "Sheen Weight",
+          "id": "sheen_weight",
+          "type": "Float",
+          "panel": "Sheen",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Sheen Roughness",
+          "id": "sheen_roughness",
+          "type": "Float",
+          "panel": "Sheen",
+          "default": 0.5,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Sheen Tint",
+          "id": "sheen_tint",
+          "type": "Color",
+          "panel": "Sheen",
+          "default": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Emission Color",
+          "id": "emission_color",
+          "type": "Color",
+          "panel": "Emission",
+          "default": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Emission Strength",
+          "id": "emission_strength",
+          "type": "Float",
+          "panel": "Emission",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1000000.0,
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Thin Film Thickness",
+          "id": "thin_film_thickness",
+          "type": "Float",
+          "panel": "Thin Film",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 100000.0,
+          "subtype": "PROP_WAVELENGTH",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Thin Film IOR",
+          "id": "thin_film_ior",
+          "type": "Float",
+          "panel": "Thin Film",
+          "default": 1.33,
+          "min": 1.0,
+          "max": 1000.0,
+          "link_only": false,
+          "gpu_internal": false
+        }
+      ]
+    }
+  }
+}
