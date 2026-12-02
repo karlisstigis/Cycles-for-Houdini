@@ -1178,6 +1178,9 @@ void parameters(Definition &definition) {
          definition.shader.engine_type == "ies_light") &&
         socket.id == "filename")
       type = PRM_FILE;
+    // An engine integer that Blender declares as a Boolean: shown as a checkbox, stored as 0 or 1.
+    if (kind == "principled_bsdf" && socket.id == "thin_wall")
+      type = PRM_TOGGLE;
     if (definition.shader.engine_type == "image_texture" && socket.id == "tiles")
       parm.help = "Optional space-separated UDIM IDs, 1001..9999. Empty discovers tiles matching the filename token.";
     if ((definition.shader.engine_type == "image_texture" || definition.shader.engine_type == "environment_texture") &&
@@ -1283,6 +1286,19 @@ void parameters(Definition &definition) {
         parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 10);
       else if (definition.shader.engine_type == "noise_texture" && socket.id == "lacunarity")
         parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 4);
+      // Principled BSDF: Blender's min and max where they are a practical span. Where Blender's
+      // maximum is only a technical ceiling (IOR, Thin Film IOR, Emission Strength, Thin Film
+      // Thickness), the slider keeps a practical span and the help states Blender's limit.
+      else if (kind == "principled_bsdf" && socket.id == "subsurface_scale")
+        parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 10);
+      else if (kind == "principled_bsdf" && socket.id == "subsurface_ior")
+        parm.range = PRM_Range(PRM_RANGE_UI, 1.01, PRM_RANGE_UI, 3.8);
+      else if (kind == "principled_bsdf" && socket.id == "subsurface_anisotropy")
+        parm.range = PRM_Range(PRM_RANGE_UI, -1, PRM_RANGE_UI, 1);
+      else if (kind == "principled_bsdf" && socket.id == "coat_ior")
+        parm.range = PRM_Range(PRM_RANGE_UI, 1, PRM_RANGE_UI, 4);
+      else if (kind == "principled_bsdf" && socket.id == "thin_film_thickness")
+        parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 1000);
       else if (socket.id == "strength" || socket.id == "emission_strength")
         parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 10);
       else if (socket.id == "transmission_dispersion_abbe_number")
