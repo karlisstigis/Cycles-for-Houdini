@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 NODES = {
     "principled_bsdf": ("ShaderNodeBsdfPrincipled", "source/blender/nodes/shader/nodes/node_shader_bsdf_principled.cc"),
     "open_pbr_bsdf": ("ShaderNodeBsdfOpenPBR", "source/blender/nodes/shader/nodes/node_shader_bsdf_open_pbr.cc"),
+    "glass_bsdf": ("ShaderNodeBsdfGlass", "source/blender/nodes/shader/nodes/node_shader_bsdf_glass.cc"),
+    "metallic_bsdf": ("ShaderNodeBsdfMetallic", "source/blender/nodes/shader/nodes/node_shader_bsdf_metallic.cc"),
 }
 
 

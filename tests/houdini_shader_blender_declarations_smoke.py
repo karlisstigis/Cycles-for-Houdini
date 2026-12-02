@@ -3,8 +3,9 @@
 
 The reference table tests/fixtures/blender-bsdf-declarations.json is generated from Blender's node
 declaration files by scripts/blender-bsdf-declarations.py (commit and file paths are in the table). The
-5.3 line uses a table at Blender v5.3.0 (Principled BSDF); the 5.4 line one at 6aed96fc (Principled BSDF
-and OpenPBR BSDF). Every node in the table is checked. Every artist-facing default must equal Blender's;
+5.3 line uses a table at Blender v5.3.0 (Principled, Glass and Metallic BSDF); the 5.4 line one at 6aed96fc
+(the same plus OpenPBR BSDF). Every node in the table is checked; Glass and Metallic BSDF only for their
+Thin Film inputs (CHECKED_INPUTS). Every artist-facing default must equal Blender's;
 a Blender Boolean must be a checkbox; float slider ranges must equal Blender's min/max except the
 differences listed in INTENDED, each with its reason. Ranges are soft Houdini UI ranges, except Blender's
 hard Abbe Number limits on the 5.4 line, where a stored value outside them renders clamped. Any other
@@ -47,6 +48,10 @@ INTENDED = {
     ("principled_bsdf", "thin_film_ior"): (1.0, 3.0, "Blender's 1000 is a technical ceiling; practical slider"),
     ("principled_bsdf", "emission_strength"): (0.0, 10.0, "Blender's 1000000 is a technical ceiling; practical slider"),
     ("principled_bsdf", "thin_film_thickness"): (0.0, 1000.0, "nanometres; Blender's 100000 is a technical ceiling"),
+    ("glass_bsdf", "thin_film_thickness"): (0.0, 1000.0, "nanometres; Blender's 100000 is a technical ceiling"),
+    ("glass_bsdf", "thin_film_ior"): (1.0, 3.0, "Blender's 1000 is a technical ceiling; practical slider"),
+    ("metallic_bsdf", "thin_film_thickness"): (0.0, 1000.0, "nanometres; Blender's 100000 is a technical ceiling"),
+    ("metallic_bsdf", "thin_film_ior"): (1.0, 3.0, "Blender's 1000 is a technical ceiling; practical slider"),
 }
 if line_53:
     INTENDED[("principled_bsdf", "transmission_dispersion_abbe_number")] = (
@@ -56,6 +61,12 @@ if line_53:
     )
 # Blender's hard limits that the native node keeps hard; every other range is a soft Houdini UI range.
 HARD = set() if line_53 else {"transmission_dispersion_abbe_number"}
+# Nodes checked only for some inputs (the others have no one-to-one Blender counterpart yet or are covered
+# elsewhere): node -> checked input ids. Every other node in the table is checked completely.
+CHECKED_INPUTS = {
+    "glass_bsdf": {"thin_film_thickness", "thin_film_ior"},
+    "metallic_bsdf": {"thin_film_thickness", "thin_film_ior"},
+}
 failures, checked = [], dict(defaults=0, ranges=0, link_only=0, intended=0)
 
 
@@ -74,7 +85,11 @@ for kind, entry in table["nodes"].items():
     node.updateParmStates()
     group = node.parmTemplateGroup()
     ports = node.inputNames()
-    inputs = [i for i in entry["inputs"] if not i["gpu_internal"]]
+    inputs = [
+        i
+        for i in entry["inputs"]
+        if not i["gpu_internal"] and (kind not in CHECKED_INPUTS or i["id"] in CHECKED_INPUTS[kind])
+    ]
     for item in inputs:
         sid = item["id"]
         if sid not in ports:

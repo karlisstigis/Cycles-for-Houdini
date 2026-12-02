@@ -1288,7 +1288,8 @@ void parameters(Definition &definition) {
         parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 4);
       // Principled BSDF: Blender's min and max where they are a practical span. Where Blender's
       // maximum is only a technical ceiling (IOR, Thin Film IOR, Emission Strength, Thin Film
-      // Thickness), the slider keeps a practical span and the help states Blender's limit.
+      // Thickness, also on Glass and Metallic BSDF), the slider keeps a practical span and the help
+      // states Blender's limit.
       else if (kind == "principled_bsdf" && socket.id == "subsurface_scale")
         parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 10);
       else if (kind == "principled_bsdf" && socket.id == "subsurface_ior")
@@ -1297,7 +1298,8 @@ void parameters(Definition &definition) {
         parm.range = PRM_Range(PRM_RANGE_UI, -1, PRM_RANGE_UI, 1);
       else if (kind == "principled_bsdf" && socket.id == "coat_ior")
         parm.range = PRM_Range(PRM_RANGE_UI, 1, PRM_RANGE_UI, 4);
-      else if (kind == "principled_bsdf" && socket.id == "thin_film_thickness")
+      else if ((kind == "principled_bsdf" || kind == "glass_bsdf" || kind == "metallic_bsdf") &&
+               socket.id == "thin_film_thickness")
         parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 1000);
       else if (socket.id == "strength" || socket.id == "emission_strength")
         parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 10);

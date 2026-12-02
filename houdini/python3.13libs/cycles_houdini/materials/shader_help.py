@@ -464,7 +464,7 @@ SPECIFIC = {
         "color_ramp",
         "alpha_ramp",
     ): "Opacity stops sampled by Factor independently of the Color stops. Connect the Alpha output to material opacity when needed.",
-    # Principled BSDF: the slider covers a practical span; Blender's limit is stated.
+    # Principled, Glass and Metallic BSDF: the slider covers a practical span; Blender's limit is stated.
     (
         "principled_bsdf",
         "ior",
@@ -481,6 +481,22 @@ SPECIFIC = {
         "principled_bsdf",
         "emission_strength",
     ): "Multiplier for emitted radiance, applied to Emission Color. The slider spans 0 to 10; larger values can be typed (Blender's limit is 1000000).",
+    (
+        "glass_bsdf",
+        "thin_film_thickness",
+    ): "Thickness of the interference film in nanometres. Zero disables the film; thickness and film IOR determine the interference colors. The slider spans 0 to 1000 nm; larger values can be typed (Blender's limit is 100000).",
+    (
+        "glass_bsdf",
+        "thin_film_ior",
+    ): "Index of refraction of the thin interference film, used with its thickness in nanometres. The slider spans 1 to 3; larger values can be typed (Blender's limit is 1000).",
+    (
+        "metallic_bsdf",
+        "thin_film_thickness",
+    ): "Thickness of the interference film in nanometres. Zero disables the film; thickness and film IOR determine the interference colors. The slider spans 0 to 1000 nm; larger values can be typed (Blender's limit is 100000).",
+    (
+        "metallic_bsdf",
+        "thin_film_ior",
+    ): "Index of refraction of the thin interference film, used with its thickness in nanometres. The slider spans 1 to 3; larger values can be typed (Blender's limit is 1000).",
 }
 
 

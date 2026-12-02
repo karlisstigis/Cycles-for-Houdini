@@ -449,6 +449,281 @@
           "gpu_internal": false
         }
       ]
+    },
+    "glass_bsdf": {
+      "blender_idname": "ShaderNodeBsdfGlass",
+      "source": "source/blender/nodes/shader/nodes/node_shader_bsdf_glass.cc",
+      "source_sha256": "8c0766c42492ad2882456c3dc0264906cab9b8d1afc5890c438dee69d887b9b7",
+      "panels": [
+        {
+          "name": "Thin Film",
+          "default_closed": true
+        }
+      ],
+      "inputs": [
+        {
+          "name": "Color",
+          "id": "color",
+          "type": "Color",
+          "panel": null,
+          "default": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Roughness",
+          "id": "roughness",
+          "type": "Float",
+          "panel": null,
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Anisotropy",
+          "id": "anisotropy",
+          "type": "Float",
+          "panel": null,
+          "default": 0.0,
+          "min": -1.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Rotation",
+          "id": "rotation",
+          "type": "Float",
+          "panel": null,
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "IOR",
+          "id": "ior",
+          "type": "Float",
+          "panel": null,
+          "default": 1.5,
+          "min": 0.0,
+          "max": 1000.0,
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Normal",
+          "id": "normal",
+          "type": "Vector",
+          "panel": null,
+          "link_only": true,
+          "gpu_internal": false
+        },
+        {
+          "name": "Tangent",
+          "id": "tangent",
+          "type": "Vector",
+          "panel": null,
+          "link_only": true,
+          "gpu_internal": false
+        },
+        {
+          "name": "Weight",
+          "id": "weight",
+          "type": "Float",
+          "panel": null,
+          "link_only": false,
+          "gpu_internal": true
+        },
+        {
+          "name": "Thin Film Thickness",
+          "id": "thin_film_thickness",
+          "type": "Float",
+          "panel": "Thin Film",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 100000.0,
+          "subtype": "PROP_WAVELENGTH",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Thin Film IOR",
+          "id": "thin_film_ior",
+          "type": "Float",
+          "panel": "Thin Film",
+          "default": 1.33,
+          "min": 1.0,
+          "max": 1000.0,
+          "link_only": false,
+          "gpu_internal": false
+        }
+      ]
+    },
+    "metallic_bsdf": {
+      "blender_idname": "ShaderNodeBsdfMetallic",
+      "source": "source/blender/nodes/shader/nodes/node_shader_bsdf_metallic.cc",
+      "source_sha256": "02630d8f37549ca7a3511c2aa03317f72fb7596d3b05efd31bf2da43c8c3f335",
+      "panels": [
+        {
+          "name": "Thin Film",
+          "default_closed": true
+        }
+      ],
+      "inputs": [
+        {
+          "name": "Base Color",
+          "id": "base_color",
+          "type": "Color",
+          "panel": null,
+          "default": [
+            0.617,
+            0.577,
+            0.54,
+            1.0
+          ],
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Edge Tint",
+          "id": "edge_tint",
+          "type": "Color",
+          "panel": null,
+          "default": [
+            0.695,
+            0.726,
+            0.77,
+            1.0
+          ],
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "IOR",
+          "id": "ior",
+          "type": "Vector",
+          "panel": null,
+          "default": [
+            2.757,
+            2.513,
+            2.231
+          ],
+          "min": 0.0,
+          "max": 100.0,
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Extinction",
+          "id": "extinction",
+          "type": "Vector",
+          "panel": null,
+          "default": [
+            3.867,
+            3.404,
+            3.009
+          ],
+          "min": 0.0,
+          "max": 100.0,
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Roughness",
+          "id": "roughness",
+          "type": "Float",
+          "panel": null,
+          "default": 0.5,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Anisotropy",
+          "id": "anisotropy",
+          "type": "Float",
+          "panel": null,
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Rotation",
+          "id": "rotation",
+          "type": "Float",
+          "panel": null,
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "subtype": "PROP_FACTOR",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Normal",
+          "id": "normal",
+          "type": "Vector",
+          "panel": null,
+          "link_only": true,
+          "gpu_internal": false
+        },
+        {
+          "name": "Tangent",
+          "id": "tangent",
+          "type": "Vector",
+          "panel": null,
+          "link_only": true,
+          "gpu_internal": false
+        },
+        {
+          "name": "Weight",
+          "id": "weight",
+          "type": "Float",
+          "panel": null,
+          "link_only": false,
+          "gpu_internal": true
+        },
+        {
+          "name": "Thin Film Thickness",
+          "id": "thin_film_thickness",
+          "type": "Float",
+          "panel": "Thin Film",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 100000.0,
+          "subtype": "PROP_WAVELENGTH",
+          "link_only": false,
+          "gpu_internal": false
+        },
+        {
+          "name": "Thin Film IOR",
+          "id": "thin_film_ior",
+          "type": "Float",
+          "panel": "Thin Film",
+          "default": 1.33,
+          "min": 1.0,
+          "max": 1000.0,
+          "link_only": false,
+          "gpu_internal": false
+        }
+      ]
     }
   }
 }

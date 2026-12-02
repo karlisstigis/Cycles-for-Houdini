@@ -261,11 +261,12 @@ Strength 1, which is now also the node default.
 Principled BSDF needs no such change: every input default already equals Blender's. Its float
 sliders span Blender's minimum and maximum, except where Blender's maximum is only a technical ceiling:
 IOR and Thin Film IOR (slider 1 to 3, Blender's limit 1000), Emission Strength (0 to 10, limit 1000000)
-and Thin Film Thickness (0 to 1000 nm, limit 100000). Slider ends are soft: other values can be typed,
+and Thin Film Thickness (0 to 1000 nm, limit 100000; the same on Glass and Metallic BSDF, whose Thin Film
+IOR also keeps 1 to 3). Slider ends are soft: other values can be typed,
 and the help states Blender's limit. Abbe Number keeps 0 to 100: on this engine 0 still means no
 dispersion. Thin Wall is a checkbox, as in Blender. `tests/houdini_shader_blender_declarations_smoke.py`
 checks all of this against `tests/fixtures/blender-bsdf-declarations.json` (written by
-`scripts/blender-bsdf-declarations.py` from Blender v5.3.0).
+`scripts/blender-bsdf-declarations.py` from Blender v5.3.0; Glass and Metallic BSDF for their Thin Film inputs).
 
 Deliberate exceptions, where the value differs from Blender's on purpose:
 
