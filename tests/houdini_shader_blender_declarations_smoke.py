@@ -7,10 +7,11 @@ declaration files by scripts/blender-bsdf-declarations.py (commit and file paths
 (the same plus OpenPBR BSDF). Every node in the table is checked; Glass and Metallic BSDF only for their
 Thin Film inputs (CHECKED_INPUTS). Every artist-facing default must equal Blender's;
 a Blender Boolean must be a checkbox; float slider ranges must equal Blender's min/max except the
-differences listed in INTENDED, each with its reason. Ranges are soft Houdini UI ranges, except Blender's
-hard Abbe Number limits on the 5.4 line, where a stored value outside them renders clamped. Any other
-difference fails. OpenPBR BSDF, when present, also has Blender's groups, order, collapsed groups,
-link-only normals and tangents, and the full Blender name in each help text.
+differences listed in INTENDED, each with its reason. Blender's min/max are soft limits (they limit
+dragging; any value can be typed), so every native range is a soft Houdini UI range: no input has a hard
+range, and a typed value outside the range is kept and reaches the renderer unchanged. Any other difference
+fails. OpenPBR BSDF, when present, also has Blender's groups, order, collapsed groups, link-only normals and
+tangents, and the full Blender name in each help text.
 """
 
 from support.paths import artifacts_root
@@ -40,27 +41,35 @@ help_data = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(help_data)
 
 # Intended differences from Blender's float ranges: (node, input) -> (native min, native max, reason).
-# Blender's min/max limit a field without a proportional slider; a Houdini slider spans its range, so where
-# Blender's maximum is only a technical ceiling the slider keeps a practical span (larger values can be
-# typed, and the help states Blender's limit).
+# Blender's min/max are soft limits of a field without a proportional slider; a Houdini slider spans its
+# range, so where Blender's soft maximum is far beyond practical values the slider keeps a practical span
+# (larger values can be typed, and the help states Blender's soft limit).
 INTENDED = {
-    ("principled_bsdf", "ior"): (1.0, 3.0, "Blender's 1000 is a technical ceiling; practical slider"),
-    ("principled_bsdf", "thin_film_ior"): (1.0, 3.0, "Blender's 1000 is a technical ceiling; practical slider"),
-    ("principled_bsdf", "emission_strength"): (0.0, 10.0, "Blender's 1000000 is a technical ceiling; practical slider"),
-    ("principled_bsdf", "thin_film_thickness"): (0.0, 1000.0, "nanometres; Blender's 100000 is a technical ceiling"),
-    ("glass_bsdf", "thin_film_thickness"): (0.0, 1000.0, "nanometres; Blender's 100000 is a technical ceiling"),
-    ("glass_bsdf", "thin_film_ior"): (1.0, 3.0, "Blender's 1000 is a technical ceiling; practical slider"),
-    ("metallic_bsdf", "thin_film_thickness"): (0.0, 1000.0, "nanometres; Blender's 100000 is a technical ceiling"),
-    ("metallic_bsdf", "thin_film_ior"): (1.0, 3.0, "Blender's 1000 is a technical ceiling; practical slider"),
-}
-if line_53:
-    INTENDED[("principled_bsdf", "transmission_dispersion_abbe_number")] = (
+    ("principled_bsdf", "ior"): (1.0, 3.0, "Blender's soft maximum 1000 is far beyond practical values"),
+    ("principled_bsdf", "thin_film_ior"): (1.0, 3.0, "Blender's soft maximum 1000 is far beyond practical values"),
+    ("principled_bsdf", "emission_strength"): (
         0.0,
-        100.0,
-        "5.3 engine: Abbe 0 means no dispersion and existing scenes rely on it; 9 to 91 is the 5.4 rule",
-    )
-# Blender's hard limits that the native node keeps hard; every other range is a soft Houdini UI range.
-HARD = set() if line_53 else {"transmission_dispersion_abbe_number"}
+        10.0,
+        "Blender's soft maximum 1000000 is far beyond practical values",
+    ),
+    ("principled_bsdf", "thin_film_thickness"): (
+        0.0,
+        1000.0,
+        "nanometres; Blender's soft maximum 100000 is far beyond practical values",
+    ),
+    ("glass_bsdf", "thin_film_thickness"): (
+        0.0,
+        1000.0,
+        "nanometres; Blender's soft maximum 100000 is far beyond practical values",
+    ),
+    ("glass_bsdf", "thin_film_ior"): (1.0, 3.0, "Blender's soft maximum 1000 is far beyond practical values"),
+    ("metallic_bsdf", "thin_film_thickness"): (
+        0.0,
+        1000.0,
+        "nanometres; Blender's soft maximum 100000 is far beyond practical values",
+    ),
+    ("metallic_bsdf", "thin_film_ior"): (1.0, 3.0, "Blender's soft maximum 1000 is far beyond practical values"),
+}
 # Nodes checked only for some inputs (the others have no one-to-one Blender counterpart yet or are covered
 # elsewhere): node -> checked input ids. Every other node in the table is checked completely.
 CHECKED_INPUTS = {
@@ -122,9 +131,8 @@ for kind, entry in table["nodes"].items():
             fail(kind, sid, "default", native, expected)
         if item["type"] != "Float":
             continue  # Color and vector parameters keep Houdini's own slider spans.
-        strict = sid in HARD
-        if (template.minIsStrict(), template.maxIsStrict()) != (strict, strict):
-            fail(kind, sid, "range strictness", template.minIsStrict(), template.maxIsStrict(), "expected", strict)
+        if template.minIsStrict() or template.maxIsStrict():
+            fail(kind, sid, "hard range; Blender's limits are soft")
         native_range = (template.minValue(), template.maxValue())
         if (kind, sid) in INTENDED:
             checked["intended"] += 1
@@ -137,15 +145,25 @@ for kind, entry in table["nodes"].items():
         checked["ranges"] += 1
         if not (same(native_range[0], item["min"]) and same(native_range[1], item["max"])):
             fail(kind, sid, "range", native_range, (item["min"], item["max"]))
+# No shader input of these nodes has a hard range (Blender's limits are soft).
+for kind, node in nodes.items():
+    for template in node.parmTemplateGroup().entries():
+        stack = [template]
+        while stack:
+            t = stack.pop()
+            if isinstance(t, hou.FolderParmTemplate):
+                stack.extend(t.parmTemplates())
+            elif hasattr(t, "minIsStrict") and (t.minIsStrict() or t.maxIsStrict()):
+                fail(kind, t.name(), "hard range")
 for node_kind, sid in INTENDED:
     if node_kind in table["nodes"] and not any(i["id"] == sid for i in table["nodes"][node_kind]["inputs"]):
         fail(node_kind, sid, "INTENDED names an input Blender does not have")
-# Practical sliders state Blender's limit in the help.
+# Practical sliders state Blender's soft limit in the help.
 for (node_kind, sid), (low, high, reason) in INTENDED.items():
-    if node_kind in nodes and "ceiling" in reason:
+    if node_kind in nodes and "far beyond" in reason:
         text, origin = help_data.parameter_description(node_kind, sid)
-        if "Blender's limit is" not in text:
-            fail(node_kind, sid, "help does not state Blender's limit", text)
+        if "Blender's soft limit is" not in text:
+            fail(node_kind, sid, "help does not state Blender's soft limit", text)
 
 # OpenPBR BSDF layout: Blender's groups in order, the same initially open groups, Blender's input order.
 if "open_pbr_bsdf" in table["nodes"]:
@@ -188,24 +206,31 @@ for kind in kinds:
         # 5.3 engine: Abbe Number 0 still means no dispersion.
         if "zero disables dispersion" not in text:
             fail(kind, "Abbe Number help (5.3)", text)
-    elif "zero disables" in text.lower() or "Dispersion Scale 0" not in text:
-        # Blender 5.4: Abbe Number 0 is the strongest dispersion; Dispersion Scale 0 switches it off.
+    elif "near 0" not in text or "Dispersion Scale 0" not in text or "clamp" in text.lower():
+        # Blender 5.4: a value near 0 disperses very strongly; Dispersion Scale 0 switches it off.
         fail(kind, "Abbe Number help", text)
-# 5.4 line: Houdini clamps a stored Abbe value outside the hard 9..91 when it is evaluated (an older
-# scene; an expression here), so the renderer receives 9..91; a link is not clamped.
-for kind in kinds if not line_53 else ():
-    probe = ch.create_material(hou.node("/mat"), "abbe_clamp_" + kind, shader=kind)
+# A typed Abbe value outside the slider is kept and reaches the renderer unchanged (as in Blender, whose
+# limits are soft); a connected input stays a link.
+for kind in kinds:
+    probe = ch.create_material(hou.node("/mat"), "abbe_typed_" + kind, shader=kind)
     shader = probe.node("surface_shader")
     abbe = shader.parm("transmission_dispersion_abbe_number")
-    for stored, rendered in (("0", 9.0), ("150", 91.0), ("40", 40.0)):
-        abbe.setExpression(stored)
+    for typed, expression in ((0.0, False), (150.0, False), (40.0, False), (0.0, True), (150.0, True)):
+        if expression:
+            abbe.setExpression(str(typed))  # as a stored value of an older scene
+        else:
+            abbe.deleteAllKeyframes()
+            abbe.set(typed)
         graph = ch.material_graph(probe)
         gnode = next(n for n in graph["nodes"] if n["definition"] == "cycles/" + kind + "/1")
-        if gnode["parameters"].get("transmission_dispersion_abbe_number") != rendered:
+        if abbe.eval() != typed or gnode["parameters"].get("transmission_dispersion_abbe_number") != typed:
             fail(
                 kind,
-                "stored Abbe",
-                stored,
+                "typed Abbe",
+                typed,
+                "expression" if expression else "value",
+                "kept as",
+                abbe.eval(),
                 "renders as",
                 gnode["parameters"].get("transmission_dispersion_abbe_number"),
             )
@@ -216,11 +241,11 @@ for kind in kinds if not line_53 else ():
     graph = ch.material_graph(probe)
     gnode = next(n for n in graph["nodes"] if n["definition"] == "cycles/" + kind + "/1")
     linked = any(
-        l["to"]["node"] == gnode["id"] and l["to"]["socket"] == "transmission_dispersion_abbe_number"
-        for l in graph["links"]
+        link["to"]["node"] == gnode["id"] and link["to"]["socket"] == "transmission_dispersion_abbe_number"
+        for link in graph["links"]
     )
     if "transmission_dispersion_abbe_number" in gnode["parameters"] or not linked:
-        fail(kind, "a connected Abbe Number must stay a link, not a clamped parameter")
+        fail(kind, "a connected Abbe Number must stay a link")
     probe.destroy()
 # Thin film units: nanometres on Principled BSDF, micrometres on OpenPBR BSDF.
 if "nanometres" not in help_data.parameter_description("principled_bsdf", "thin_film_thickness")[0]:

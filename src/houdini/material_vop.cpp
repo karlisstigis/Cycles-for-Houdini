@@ -1286,10 +1286,10 @@ void parameters(Definition &definition) {
         parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 10);
       else if (definition.shader.engine_type == "noise_texture" && socket.id == "lacunarity")
         parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 4);
-      // Principled BSDF: Blender's min and max where they are a practical span. Where Blender's
-      // maximum is only a technical ceiling (IOR, Thin Film IOR, Emission Strength, Thin Film
-      // Thickness, also on Glass and Metallic BSDF), the slider keeps a practical span and the help
-      // states Blender's limit.
+      // Principled BSDF: Blender's min and max, which are soft limits in Blender too (they limit
+      // dragging; any value can be typed). Where Blender's soft maximum is far beyond practical values
+      // (IOR, Thin Film IOR, Emission Strength, Thin Film Thickness, also on Glass and Metallic BSDF),
+      // the slider keeps a practical span and the help states Blender's soft limit.
       else if (kind == "principled_bsdf" && socket.id == "subsurface_scale")
         parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 10);
       else if (kind == "principled_bsdf" && socket.id == "subsurface_ior")
@@ -1304,7 +1304,7 @@ void parameters(Definition &definition) {
       else if (socket.id == "strength" || socket.id == "emission_strength")
         parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 10);
       else if (socket.id == "transmission_dispersion_abbe_number")
-        parm.range = PRM_Range(PRM_RANGE_UI, 0, PRM_RANGE_UI, 100);
+        parm.range = PRM_Range(PRM_RANGE_UI, 9, PRM_RANGE_UI, 91);
       else if (socket.id == "anisotropy")
         parm.range = PRM_Range(PRM_RANGE_UI, -.99, PRM_RANGE_UI, .99);
       else if (socket.id == "temperature")
