@@ -30,7 +30,9 @@ for variant in reference["variants"]:
     expected = set(variant["active_inputs"])
     layout = _native.vop_connector_layout(node.sessionId())
     drawn = {entry["name"] for entry in layout if not entry["group"]}
-    assert drawn == expected, (kind, variant["settings"], expected, layout)
+    # Map Range Clamp is a checkbox without a connector, as in Blender (still in use, see below).
+    connectors = expected - {"clamp"} if kind == "map_range" else expected
+    assert drawn == connectors, (kind, variant["settings"], connectors, layout)
     activity = _native.vop_input_activity(node.sessionId(), hou.time())
     for name in node.inputNames():
         assert activity[name] == (name in expected), (kind, name, activity)

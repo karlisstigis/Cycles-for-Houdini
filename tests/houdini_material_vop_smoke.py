@@ -49,6 +49,8 @@ for definition in catalogue["definitions"]:
         if socket["linkable"]
         and not socket["internal_svm"]
         and not (definition["engine_type"] == "bump" and socket["id"] in ("sample_center", "sample_x", "sample_y"))
+        # Checkboxes without a connector in Blender.
+        and (definition["engine_type"], socket["id"]) not in (("map_range", "clamp"), ("uvmap", "from_dupli"))
     )
     # The ports take the order of Blender's node (tests/houdini_shader_node_parity_smoke.py checks it);
     # here every linkable engine input is a port exactly once.

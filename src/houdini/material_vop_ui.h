@@ -140,6 +140,19 @@ inline ShaderUiHidden native_shader_hidden(const std::string &kind, const std::s
       return ui_unless("model", {"Chiang"});
     if (socket == "aspect_ratio" || socket == "R" || socket == "TT" || socket == "TRT")
       return ui_unless("model", {"Huang"});
+  } else if (kind == "subsurface_scattering") {
+    if (socket == "subsurface_ior" || socket == "subsurface_anisotropy")
+      return ui_when("method", {"burley"});
+    if (socket == "subsurface_roughness")
+      return ui_when("method", {"burley", "random_walk_skin"});
+  } else if (kind == "principled_bsdf") {
+    if (socket == "subsurface_ior")
+      return ui_unless("subsurface_method", {"random_walk_skin"});
+  } else if (kind == "sky_texture") {
+    // Checkbox values read as "0" and "1".
+    if (socket == "vector")
+      return {{{"sky_type", "single_scattering", true}, {"sun_disc", "1", true}},
+              {{"sky_type", "multiple_scattering", true}, {"sun_disc", "1", true}}};
   } else if (kind == "scatter_volume" || kind == "volume_coefficients") {
     if (socket == "anisotropy")
       return ui_when("phase", {"Fournier-Forand", "Mie", "Rayleigh"});

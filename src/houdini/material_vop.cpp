@@ -11,6 +11,7 @@
 #include "scene_persistence.h"
 #include <PRM/PRM_SpareData.h>
 #include <PRM/PRM_Conditional.h>
+#include <PRM/PRM_Parm.h>
 #include <PY/PY_Python.h>
 #include <PY/PY_InterpreterAutoLock.h>
 #include <PXL/PXL_OCIO.h>
@@ -1092,6 +1093,11 @@ void parameters(Definition &definition) {
     // input index of wires saved before Normal was a port.
     std::stable_partition(definition.shader.inputs.begin(), definition.shader.inputs.end(),
                           [](const auto &socket) { return socket.id != "normal"; });
+  // Checkboxes in Blender, without a connector.
+  for (auto &socket : definition.shader.inputs)
+    if ((definition.shader.engine_type == "map_range" && socket.id == "clamp") ||
+        (definition.shader.engine_type == "uvmap" && socket.id == "from_dupli"))
+      socket.linkable = false;
   for (const auto &socket : definition.shader.inputs) {
     if (definition.shader.engine_type.starts_with("index_switch_") &&
         (socket.id == "item_count" || socket.id.starts_with("item")))
@@ -1695,8 +1701,7 @@ protected:
   bool getIsInputVisibleDefaultSubclass(int index) override {
     if (index_switch())
       return index >= 0 && index <= index_count();
-    return index >= 0 && index < data_.inputs.size() &&
-           ch::native_shader_input_active(*this, data_.inputs[index].id, CHgetEvalTime());
+    return index >= 0 && index < data_.inputs.size() && connector_visible(index);
   }
   bool updateParmsFlags() override {
     const bool changed = VOP_Node::updateParmsFlags();
@@ -1768,6 +1773,10 @@ protected:
 
 private:
   bool index_switch() const { return data_.shader.engine_type.starts_with("index_switch_"); }
+  bool connector_visible(int index) {
+    const auto &id = data_.inputs[index].id;
+    return ch::native_shader_input_active(*this, id, CHgetEvalTime());
+  }
   int index_count() const {
     return std::clamp(int(evalInt("item_count", 0, CHgetEvalTime())), 0, OP_MULTI_INPUT_MAX - 1);
   }
@@ -1812,7 +1821,7 @@ private:
       if (ch::native_shader_hidden(data_.shader.engine_type, socket.id).empty())
         continue;
       auto *input = getInputReference(i, true);
-      input->setIsVisible(ch::native_shader_input_active(*this, socket.id, CHgetEvalTime()));
+      input->setIsVisible(connector_visible(i));
     }
     if (index_switch())
       for (int i = 0; i < index_count(); ++i)
@@ -1978,6 +1987,15 @@ std::optional<bool> selector_activity(VOP_Node &node, const std::string &kind, c
   return {};
 }
 } // namespace
+// A setting as the availability rules read it: the menu token, or "0" / "1" for a checkbox.
+static std::string ui_value(VOP_Node &node, const std::string &name, double time) {
+  const auto *parm = node.getParmPtr(UT_StringRef(name.c_str()));
+  if (parm && parm->getType().getOrdinalType() == PRM_Type::PRM_ORD_TOGGLE)
+    return node.evalInt(name.c_str(), 0, time) ? "1" : "0";
+  UT_String value;
+  node.evalString(value, name.c_str(), 0, time);
+  return value.toStdString();
+}
 bool native_shader_input_active(VOP_Node &node, const std::string &socket, double time) {
   const auto *op = dynamic_cast<CyclesOperator *>(node.getOperator());
   if (!op)
@@ -1987,11 +2005,7 @@ bool native_shader_input_active(VOP_Node &node, const std::string &socket, doubl
   if (op->definition.shader.engine_type == "mix_color" && (socket == "a" || socket == "b" || socket == "fac"))
     return true;
   return shader_ui_active(native_shader_hidden(op->definition.shader.engine_type, socket),
-                          [&](const std::string &name) {
-                            UT_String value;
-                            node.evalString(value, name.c_str(), 0, time);
-                            return value.toStdString();
-                          });
+                          [&](const std::string &name) { return ui_value(node, name, time); });
 }
 std::map<std::string, bool> native_shader_input_activity(VOP_Node &node, double time,
                                                          const std::map<std::string, std::string> &values) {
@@ -2005,9 +2019,7 @@ std::map<std::string, bool> native_shader_input_activity(VOP_Node &node, double 
                                                     [&](const std::string &name) {
                                                       if (const auto found = values.find(name); found != values.end())
                                                         return found->second;
-                                                      UT_String value;
-                                                      node.evalString(value, name.c_str(), 0, time);
-                                                      return value.toStdString();
+                                                      return ui_value(node, name, time);
                                                     }));
   if (op) {
     const auto &kind = op->definition.shader.engine_type;
