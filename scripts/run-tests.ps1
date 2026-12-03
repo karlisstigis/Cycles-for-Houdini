@@ -270,6 +270,7 @@ $testCases=@(
     @('houdini_light_update_smoke.py','artifacts/stage3/native-scene/light-update.json'),
     @('houdini_combined_material_smoke.py','artifacts/stage3/materials/combined/houdini-combined-material-smoke.json'),
     @('houdini_material_vop_smoke.py','artifacts/stage3/materials/vops/houdini-material-vop-smoke.json'),
+    @('houdini_tab_options_smoke.py','artifacts/stage3/materials/tab-options/houdini-tab-options-smoke.json'),
     @('houdini_material_extensions_smoke.py','artifacts/stage3/materials/extensions/houdini-material-extensions-smoke.json'),
     @('houdini_texture_smoke.py','artifacts/stage3/textures/houdini-texture-smoke.json'),
     @('houdini_texture_cache_smoke.py','artifacts/stage3/textures/cache/houdini-texture-cache-smoke.json'),

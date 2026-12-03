@@ -481,6 +481,39 @@ Validation follows reachable ports; disconnected declarations do not invalidate
 an otherwise usable material. A duplicate declaration used by the shader still
 reports an error.
 
+## Tab menu: a node with its option already chosen
+
+Nodes whose dropdown selects what they compute have one Tab-menu entry per
+option. Type `max` in the Tab menu inside a Cycles material and choose
+**Maximum (Math)**, **Maximum (Vector Math)** or **Maximum (Integer Math)**: you
+get the ordinary Math, Vector Math or Integer Math node with that operation
+already set. It is the same node as the plain entry, so saved scenes do not
+change, and it is placed the same way, including when you press Tab while
+dragging a wire.
+
+The entries are kept out of the main lists. Each node's options sit in their own
+submenu next to the node, named after the node and its dropdown, for example
+**Cycles > Converter > Math: Operation** or **Cycles > Texture > Voronoi
+Texture: Feature**. An entry appears wherever its node is offered: world and
+light materials, which allow fewer nodes, show only the entries of the nodes
+they allow.
+
+Covered dropdowns: the operation of Math, Vector Math, Integer Math and Boolean
+Math; the type of Clamp, both Map Range nodes, Noise, Wave, Gradient and Sky
+Texture, Vector Rotate, Vector Transform, Mapping, Combine Color and Separate
+Color; the Blend Mode of Mix; the Feature of Voronoi Texture; the component of
+Toon BSDF and Hair BSDF; and the model of Principled Hair BSDF. Settings such as
+dimensions, distance metric, interpolation, projection, space or distribution
+have no entries. The two Map Range nodes, for floats and for vectors, name their
+submenu in the entry: **Linear (Map Range, Converter)** and **Linear (Map Range,
+Vector)**.
+
+The option names are the node's own dropdown names. Where a dropdown still shows
+the renderer's internal name, the entry writes it with spaces and capitals
+(`smooth_f1` becomes **Smooth F1**) and keeps the internal name as a search keyword.
+The entries are made when the build is staged, from the nodes that build
+registers, so a renderer update brings its new options with it.
+
 ## Supported node catalogue
 
 | Category | Authorable nodes |

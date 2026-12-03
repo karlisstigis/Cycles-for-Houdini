@@ -36,6 +36,7 @@ def fixture(name):
         "scripts/generate-node-help.py",
         "scripts/generate-property-help.py",
         "scripts/generate-viewer-help-icons.py",
+        "scripts/generate-tab-options.py",
         "scripts/pass-schema.py",
         "scripts/finalize-assets.py",
         "scripts/offline-scripts.py",
@@ -116,6 +117,7 @@ for dependency in (
     "generate-node-help.py",
     "generate-property-help.py",
     "generate-viewer-help-icons.py",
+    "generate-tab-options.py",
     "pass-schema.py",
     "offline-scripts.py",
 ):

@@ -3123,6 +3123,20 @@
       ]
     },
     {
+      "test": "houdini_tab_options_smoke.py",
+      "report": "artifacts/stage3/materials/tab-options/houdini-tab-options-smoke.json",
+      "backends": [
+        "script-declared"
+      ],
+      "backend_policy": "script-declared",
+      "options": [],
+      "depends_on": [],
+      "prerequisites": [
+        "verified-build",
+        "houdini-sdk"
+      ]
+    },
+    {
       "test": "houdini_material_extensions_smoke.py",
       "report": "artifacts/stage3/materials/extensions/houdini-material-extensions-smoke.json",
       "backends": [
@@ -5326,6 +5340,7 @@
     "pytest_cases/test_staging_python_sources.py",
     "pytest_cases/test_support.py",
     "pytest_cases/test_support_diagnostics.py",
+    "pytest_cases/test_tab_options.py",
     "pytest_cases/test_text_encoding.py",
     "pytest_cases/test_texture_cache_actions.py",
     "pytest_cases/test_viewer_chrome_scale.py",
@@ -5887,6 +5902,7 @@
     "houdini_subdivision_smoke.py",
     "houdini_subdivision_topology_cache_smoke.py",
     "houdini_subnet_dielectric_priority_smoke.py",
+    "houdini_tab_options_smoke.py",
     "houdini_tabs_menu_smoke.py",
     "houdini_tangent_basis_gui_smoke.py",
     "houdini_tangent_basis_smoke.py",

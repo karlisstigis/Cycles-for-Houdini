@@ -289,6 +289,8 @@ if($assetDecision.action -eq 'create'){
         Invoke-StagingHython 'generate-node-help' @((Join-Path $taskRoot 'scripts/generate-node-help.py'),(Join-Path $hostRoot 'help'),'--coverage',(Join-Path $build 'help-coverage.json'))
         Invoke-StagingHython 'generate-property-help' @((Join-Path $taskRoot 'scripts/generate-property-help.py'),(Join-Path $hostRoot 'help'))
         Invoke-StagingHython 'generate-viewer-help-icons' @((Join-Path $taskRoot 'scripts/generate-viewer-help-icons.py'),(Join-Path $hostRoot 'help'))
+        # Tab-menu entries per dropdown option (Math > Maximum, ...), from the registered node types.
+        Invoke-StagingHython 'generate-tab-options' @((Join-Path $taskRoot 'scripts/generate-tab-options.py'),$hostRoot)
     }finally{$env:HOUDINI_PACKAGE_DIR=$previousPackages}
     & $Python $assetTool seal --source-root $taskRoot --host-root $hostRoot --houdini-root $cache['HOUDINI_ROOT'] --expected $assetDecision.recipe_sha256 --build-directory $build @assetOptions
     if($LASTEXITCODE -ne 0){throw 'Could not seal the generated native assets. Do not publish this host.'}

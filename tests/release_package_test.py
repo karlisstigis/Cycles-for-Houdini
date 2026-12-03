@@ -1424,6 +1424,7 @@ class ReleaseTests(unittest.TestCase):
         ]
         paths.extend("config/branding/" + name for name in P.REQUIRED_BRANDING)
         paths.extend("blender/" + name for name in P.BLENDER_COMPONENT)
+        paths.extend(P.GENERATED_RUNTIME)
         if with_descriptor:
             paths.append("dso/usd_plugins/hdCycles/hdCycles.dll")
             paths.append(P.HYDRA_DESCRIPTOR.removeprefix("host/"))
@@ -1518,6 +1519,24 @@ class ReleaseTests(unittest.TestCase):
                 with (
                     patch.object(P, "sdk_dependency_record", return_value=provider),
                     self.assertRaisesRegex(P.PackageError, "Required branding missing"),
+                ):
+                    P.payload_plan(build, source)
+
+    def test_payload_rejects_generated_runtime_omitted_from_frozen_inventory(self):
+        build, source, host, provider, _ = self.payload_fixture()
+        manifest = P.read_json(build / "build-manifest.json")
+        self.assertIn("toolbar/CyclesNodeOptions.shelf", P.GENERATED_RUNTIME)
+        for relative in P.GENERATED_RUNTIME:
+            with self.subTest(name=relative):
+                self.assertTrue((host / relative).is_file())
+                broken = dict(
+                    manifest,
+                    host_runtime=[r for r in manifest["host_runtime"] if not r["path"].endswith("/" + relative)],
+                )
+                P.atomic_json(build / "build-manifest.json", broken)
+                with (
+                    patch.object(P, "sdk_dependency_record", return_value=provider),
+                    self.assertRaisesRegex(P.PackageError, "Generated runtime files missing"),
                 ):
                     P.payload_plan(build, source)
 

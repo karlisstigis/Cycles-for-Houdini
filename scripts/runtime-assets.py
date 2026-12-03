@@ -76,6 +76,7 @@ def recipe(root, host, houdini_root, solaris=False):
         "scripts/generate-node-help.py",
         "scripts/generate-property-help.py",
         "scripts/generate-viewer-help-icons.py",
+        "scripts/generate-tab-options.py",
         "scripts/pass-schema.py",
         "scripts/finalize-assets.py",
         "scripts/offline-scripts.py",

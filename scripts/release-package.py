@@ -845,6 +845,8 @@ REQUIRED_BRANDING = ("installer.ico", "installer-welcome.png", "installer-header
 # The Blender component (blender/ in the source, GPL-3.0-or-later; scripts that run inside Blender),
 # staged to host/blender. It must ship complete and with its own licence text.
 BLENDER_COMPONENT = ("LICENSE", "README.md", "worker_main.py", "asset_prefs_main.py", "export_main.py")
+# Files the build generates into the host from the registered node types (scripts/stage-development.ps1).
+GENERATED_RUNTIME = ("toolbar/CyclesNodeOptions.shelf",)
 
 
 def runtime_overrides(files):
@@ -942,6 +944,12 @@ def payload_plan(build_root, source_root, community=False):
     require(
         not missing_branding,
         "Required branding missing from frozen runtime inventory; restage the host: " + ", ".join(missing_branding),
+    )
+    missing_generated = ["host/" + name for name in GENERATED_RUNTIME if "host/" + name not in files]
+    require(
+        not missing_generated,
+        "Generated runtime files missing from frozen runtime inventory; build a fresh host: "
+        + ", ".join(missing_generated),
     )
     missing_blender = ["host/blender/" + name for name in BLENDER_COMPONENT if "host/blender/" + name not in files]
     require(
