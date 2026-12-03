@@ -18,8 +18,9 @@ SCRIPT = '{\n name "native class"\n parm { name "full_class_parameter" default {
 
 
 class Kind:
-    def __init__(self, name="cycles::emission::1", category="vop", definition=None, script=SCRIPT):
+    def __init__(self, name="cycles::emission::1", category="vop", definition=None, script=SCRIPT, outputs=2):
         self._name, self._category, self._definition, self.script = name, category, definition, script
+        self.outputs = outputs
         self.dialog_requests = []
 
     def name(self):
@@ -27,6 +28,9 @@ class Kind:
 
     def category(self):
         return self._category
+
+    def maxNumOutputs(self):
+        return self.outputs
 
     def definition(self):
         return self._definition
@@ -160,6 +164,29 @@ class NativeSceneDefinitionTest(unittest.TestCase):
                 # schema rule; another DSO may own a Cycles-namespaced type.
                 self.native.scene_definition_fallback.assert_called_once()
                 self.assertEqual(self.native.scene_definition_fallback.call_args.args[0], "/mat/first")
+
+    def test_outputs_shown_by_options_may_differ_and_the_definition_lists_all_of_them(self):
+        # Voronoi Texture shows its outputs by its options; inputs still have to agree.
+        kind = Kind("cycles::voronoi_texture::1", outputs=5)
+        inputs = ("vector", "w")
+        layouts = (("distance", "color", "w"), ("distance", "color", "position", "w"), ("radius",))
+        self.scene.children = tuple(
+            Node("/mat/v%d" % index, kind, inputs=inputs, outputs=outputs) for index, outputs in enumerate(layouts)
+        )
+        self.offline._prepare_scene_definitions()
+        path, script, ins, outs = self.native.scene_definition_fallback.call_args.args
+        self.assertEqual((ins, outs), (2, 5))
+        for name in ("color", "distance", "position", "radius", "w"):
+            self.assertIn("output float " + json.dumps(name), script)
+        self.scene.children = tuple(reversed(self.scene.children))
+        self.offline._prepare_scene_definitions()
+        self.assertEqual(self.native.scene_definition_fallback.call_args.args[1:], (script, ins, outs))
+        self.scene.children = (
+            Node("/mat/a", kind, inputs=inputs, outputs=("radius",)),
+            Node("/mat/b", kind, inputs=("vector",), outputs=("radius",)),
+        )
+        with self.assertRaises(self.offline.ArchiveError):
+            self.offline._prepare_scene_definitions()
 
     def test_foreign_varying_schema_is_skipped_without_blocking_owned_next_type(self):
         foreign = Kind("cycles::foreign_dynamic::1")

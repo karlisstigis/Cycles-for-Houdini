@@ -34,9 +34,13 @@
 #include <string>
 #include <type_traits>
 #include <tuple>
+#include <optional>
 #include <vector>
 #include <OP/OP_OperatorTable.h>
 #include <OP/OP_Input.h>
+#include <OP/OP_Director.h>
+#include <OP/OP_Dot.h>
+#include <UT/UT_UndoManager.h>
 #include <CH/CH_Manager.h>
 #include <PRM/PRM_Include.h>
 #include <UT/UT_String.h>
@@ -1693,7 +1697,7 @@ public:
   unsigned getNumVisibleInputs() const override {
     return index_switch() ? unsigned(index_count() + 1) : unsigned(data_.inputs.size());
   }
-  unsigned getNumVisibleOutputs() const override { return unsigned(data_.outputs.size()); }
+  unsigned getNumVisibleOutputs() const override { return unsigned(outputs().visible); }
   const char *inputLabel(OP_InputIdx index) const override {
     if (index_switch() && index > 0) {
       while (dynamic_labels_.size() < std::size_t(index))
@@ -1703,7 +1707,7 @@ public:
     return index >= 0 && index < data_.inputs.size() ? connector_label(false, data_.inputs[index]) : "";
   }
   const char *outputLabel(OP_OutputIdx index) const override {
-    return index >= 0 && index < data_.outputs.size() ? connector_label(true, data_.outputs[index]) : "";
+    return index >= 0 && index < data_.outputs.size() ? connector_label(true, output_socket(index)) : "";
   }
   // Some of Blender's connector names follow a dropdown, for example Math Power: Base and Exponent.
   const char *connector_label(bool output, const ch::ShaderSocketDefinition &socket) const {
@@ -1724,6 +1728,8 @@ public:
     if ((reason == OP_PARM_CHANGED || reason == OP_PARM_ANIMATED || reason == OP_PARM_CHANNELS ||
          reason == OP_INPUT_REWIRED) &&
         !refreshing_) {
+      if (reason != OP_INPUT_REWIRED)
+        remap_outputs();
       refresh_inputs();
       if (data_.shader.engine_type == "mix_color" || data_.shader.engine_type == "map_range")
         dirtyCachedOutputData();
@@ -1775,6 +1781,10 @@ protected:
       pending_channels_.clear();
     }
     VOP_Node::finishedLoadingNetwork(child_call);
+    // Wires were saved for the outputs of the saved settings.
+    outputs_.reset();
+    dirtyCachedOutputData();
+    retire_hidden_wires();
     refresh_inputs();
     setVisibleConnectorsDirty();
   }
@@ -1842,7 +1852,7 @@ protected:
       }
   }
   void getOutputNameSubclass(UT_String &name, int index) const override {
-    name = index >= 0 && index < data_.outputs.size() ? data_.outputs[index].id.c_str() : "";
+    name = index >= 0 && index < data_.outputs.size() ? output_socket(index).id.c_str() : "";
   }
   void getOutputTypeInfoSubclass(VOP_TypeInfo &info, int index) override {
     if (data_.shader.engine_type == "mix_color" && index == 0) {
@@ -1852,11 +1862,179 @@ protected:
     } else if (map_range_vector() && index == 0)
       type_info(info, "vector");
     else
-      type_info(info, index >= 0 && index < data_.outputs.size() ? data_.outputs[index].type : "");
+      type_info(info, index >= 0 && index < data_.outputs.size() ? output_socket(index).type : "");
   }
 
 private:
   bool index_switch() const { return data_.shader.engine_type.starts_with("index_switch_"); }
+  // Outputs per option, as in Blender: the outputs the settings show come first, in Blender's order,
+  // and getNumVisibleOutputs() hides the rest. A wire follows its output when the settings change.
+  // A wire on an output the new settings do not have is taken off and remembered on this node
+  // (user data), so the render treats it as not connected, and it comes back when the output does.
+  struct OutputLayout {
+    std::vector<int> order; // output index -> definition output
+    int visible{};
+  };
+  mutable std::optional<OutputLayout> outputs_;
+  bool output_rules() const {
+    return std::any_of(data_.outputs.begin(), data_.outputs.end(), [&](const auto &socket) {
+      return !ch::native_shader_output_hidden(data_.shader.engine_type, socket.id).empty();
+    });
+  }
+  OutputLayout layout() const {
+    OutputLayout result;
+    std::vector<int> hidden;
+    for (int i = 0; i < int(data_.outputs.size()); ++i) {
+      const bool shown = ch::shader_ui_active(
+          ch::native_shader_output_hidden(data_.shader.engine_type, data_.outputs[i].id), [&](const std::string &name) {
+            UT_String value;
+            const_cast<CyclesVop *>(this)->evalString(value, name.c_str(), 0, CHgetEvalTime());
+            return value.toStdString();
+          });
+      (shown ? result.order : hidden).push_back(i);
+    }
+    result.visible = int(result.order.size());
+    result.order.insert(result.order.end(), hidden.begin(), hidden.end());
+    return result;
+  }
+  const OutputLayout &outputs() const {
+    if (!outputs_) {
+      if (output_rules())
+        outputs_ = layout();
+      else {
+        outputs_.emplace();
+        for (int i = 0; i < int(data_.outputs.size()); ++i)
+          outputs_->order.push_back(i);
+        outputs_->visible = int(data_.outputs.size());
+      }
+    }
+    return *outputs_;
+  }
+  const ch::ShaderSocketDefinition &output_socket(int index) const { return data_.outputs[outputs().order[index]]; }
+  struct Wire {
+    OP_NetworkBoxItem *item;
+    int input; // -1 for a dot
+    int index; // the output index it is on
+    std::string output;
+  };
+  // Every wire from this node's outputs, by the output's name.
+  std::vector<Wire> wires(const OutputLayout &layout) {
+    std::vector<Wire> result;
+    for (int out = 0; out < int(layout.order.size()); ++out) {
+      std::set<OP_NetworkBoxItem *> seen;
+      for (int n = 0; n < nOutputItems(out); ++n) {
+        auto *item = getOutputItem(n, out);
+        if (!item || !seen.insert(item).second)
+          continue;
+        const auto &name = data_.outputs[layout.order[out]].id;
+        if (item->getItemType() == OP_ITEMTYPE_NODE) {
+          auto *node = static_cast<OP_Node *>(item);
+          for (int k = 0; k < int(node->nInputs()); ++k)
+            if (auto *input = node->getInputReferenceConst(k);
+                input && input->getNode() == this && input->getNodeOutputIndex() == out)
+              result.push_back({item, k, out, name});
+        } else if (item->getItemType() == OP_ITEMTYPE_DOT) {
+          auto *dot = static_cast<OP_Dot *>(item);
+          if (dot->getInputItem() == this && dot->getInputItemOutputIndex() == out)
+            result.push_back({item, -1, out, name});
+        }
+      }
+    }
+    return result;
+  }
+  void connect(OP_NetworkBoxItem *item, int input, int output) {
+    if (item->getItemType() == OP_ITEMTYPE_NODE)
+      static_cast<OP_Node *>(item)->setInput(input, output < 0 ? nullptr : this, std::max(output, 0));
+    else
+      static_cast<OP_Dot *>(item)->setInput(output < 0 ? nullptr : this, std::max(output, 0));
+  }
+  static constexpr const char *dormant_key = "cycles_dormant_outputs";
+  // One line per remembered wire: kind (n or d), the item's name, the input's name, the output's name.
+  std::string remember(const Wire &wire) {
+    UT_String input("0");
+    if (wire.input >= 0)
+      static_cast<OP_Node *>(wire.item)->getInputName(input, wire.input);
+    return std::string(wire.input >= 0 ? "n" : "d") + "\t" + wire.item->getItemName().toStdString() + "\t" +
+           input.toStdString() + "\t" + wire.output + "\n";
+  }
+  // Apply a new layout: wires follow their outputs, wires on outputs now hidden are remembered, and
+  // remembered wires whose output is shown again come back if their input is still free.
+  void apply_layout(const OutputLayout &before, const OutputLayout &after) {
+    UT_AutoDisableUndos no_undo; // A function of the settings: Undo of the setting recomputes it.
+    const auto current = wires(before);
+    outputs_ = after;
+    dirtyCachedOutputData();
+    const auto index = [&](const std::string &name) {
+      for (int i = 0; i < after.visible; ++i)
+        if (data_.outputs[after.order[i]].id == name)
+          return i;
+      return -1;
+    };
+    UT_StringHolder stored;
+    getUserData(dormant_key, stored);
+    std::string kept = stored.toStdString();
+    for (const auto &wire : current) {
+      const int target = index(wire.output);
+      if (target < 0)
+        kept += remember(wire);
+      if (target != wire.index)
+        connect(wire.item, wire.input, target);
+    }
+    std::string remaining;
+    std::istringstream lines(kept);
+    for (std::string line; std::getline(lines, line);) {
+      std::vector<std::string> field;
+      std::istringstream parts(line);
+      for (std::string part; std::getline(parts, part, '\t');)
+        field.push_back(part);
+      if (field.size() != 4)
+        continue;
+      const int target = index(field[3]);
+      if (target < 0) {
+        remaining += line + "\n";
+        continue;
+      }
+      auto *parent = getParent();
+      if (!parent)
+        continue;
+      if (field[0] == "n") {
+        auto *node = parent->getChild(field[1].c_str());
+        const int input = node ? node->getInputFromName(UT_String(field[2].c_str())) : -1;
+        if (input >= 0 && !node->getInput(input))
+          node->setInput(input, this, target);
+      } else if (auto *dot = parent->getDot(field[1].c_str()); dot && !dot->getInputItem())
+        dot->setInput(this, target);
+    }
+    if (remaining != stored.toStdString())
+      setUserData(dormant_key, UT_StringHolder(remaining), false);
+  }
+  void remap_outputs() {
+    if (!output_rules())
+      return;
+    if (OPgetDirector()->isLoading()) {
+      outputs_.reset(); // finishedLoadingNetwork() lays them out from the loaded settings
+      return;
+    }
+    const auto before = outputs();
+    const auto after = layout();
+    if (before.order != after.order || before.visible != after.visible)
+      apply_layout(before, after);
+  }
+  // A loaded wire on an output the settings do not show (a scene saved before outputs followed the
+  // settings) is remembered instead, as if the settings had just changed.
+  void retire_hidden_wires() {
+    if (!output_rules())
+      return;
+    const auto &now = outputs();
+    bool hidden = false;
+    for (const auto &wire : wires(now))
+      for (int i = now.visible; i < int(now.order.size()); ++i)
+        hidden |= data_.outputs[now.order[i]].id == wire.output;
+    if (hidden) {
+      const auto layout_now = now;
+      apply_layout(layout_now, layout_now);
+    }
+  }
   bool map_range_vector() const {
     if (data_.shader.engine_type != "map_range")
       return false;

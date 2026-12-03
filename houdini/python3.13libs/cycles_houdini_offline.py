@@ -80,9 +80,18 @@ def _prepare_scene_definitions():
             continue
         inputs = tuple(name for name in node.inputNames() if name)
         outputs = tuple(name for name in node.outputNames() if name)
-        group = groups.setdefault(kind.name(), dict(node=node, inputs=inputs, outputs=outputs))
-        if group["inputs"] != inputs or group["outputs"] != outputs:
+        group = groups.setdefault(kind.name(), dict(node=node, inputs=inputs, outputs=outputs, shown=set()))
+        # Nodes that show fewer outputs than their type has show them by their options (Vector Math,
+        # Voronoi Texture), so instances may differ. Saved wires are on shown outputs: a fallback with
+        # every output any instance shows keeps each saved index.
+        if len(outputs) < kind.maxNumOutputs():
+            group["shown"].update(outputs)
+        elif group["outputs"] != outputs:
             group["inconsistent"] = True
+        if group["inputs"] != inputs:
+            group["inconsistent"] = True
+        if group["outputs"] != outputs and group["shown"]:
+            group["outputs"] = tuple(sorted(group["shown"].union(group["outputs"])))
     if not groups:
         return
     from cycles_houdini import _native

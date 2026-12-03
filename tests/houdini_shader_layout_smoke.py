@@ -244,6 +244,128 @@ assert vector.input(1).path() == texture_path and not vector.isInputVisible("vec
 assert vector.evalParm("scale") == 2 and tuple(vector.parmTuple("vector3").eval()) == (0.13, 0.17, 0.19)
 vector.parm("math_type").set("multiply")
 assert vector.isInputVisible("vector2")
+
+# Outputs follow the options as in Blender. Wires stay on their named output while it exists; a wire
+# on an output the new option does not have is taken off and remembered, and comes back with it.
+outputs_builder = ch.create_material(hou.node("/mat"), "output_options")
+
+
+def shown(node):
+    return node.outputNames()[: _native.vop_visible_outputs(node.sessionId())]
+
+
+def source(node, name):
+    index = node.inputIndex(name)
+    connection = next((c for c in node.inputConnections() if c.inputIndex() == index), None)
+    return (
+        None
+        if connection is None
+        else (connection.inputNode().name(), connection.inputNode().outputNames()[connection.outputIndex()])
+    )
+
+
+voronoi = outputs_builder.createNode("cycles::voronoi_texture::1", "cells")
+voronoi.setParms(dict(dimensions="4D", feature="f1"))
+assert shown(voronoi) == ("distance", "color", "position", "w"), shown(voronoi)
+sinks = {}
+for output in ("distance", "color", "position", "w"):
+    kind = "math" if output in ("distance", "w") else "vector_math"
+    sink = outputs_builder.createNode("cycles::" + kind + "::1", "sink_" + output)
+    sink.setNamedInput("value1" if kind == "math" else "vector1", voronoi, output)
+    sinks[output] = (sink, "value1" if kind == "math" else "vector1")
+
+
+def attached():
+    return {output: source(*sink) for output, sink in sinks.items()}
+
+
+steps = [
+    (dict(dimensions="3D"), ("distance", "color", "position"), ("distance", "color", "position")),
+    (dict(dimensions="1D"), ("distance", "color", "w"), ("distance", "color", "w")),
+    (dict(feature="n_sphere_radius"), ("radius",), ()),
+    (dict(feature="distance_to_edge"), ("distance",), ("distance",)),
+    (
+        dict(dimensions="4D", feature="f1"),
+        ("distance", "color", "position", "w"),
+        ("distance", "color", "position", "w"),
+    ),
+]
+for settings, outputs, connected in steps:
+    voronoi.setParms(settings)
+    assert shown(voronoi) == outputs, (settings, shown(voronoi))
+    now = attached()
+    for output, wire in now.items():
+        expected = ("cells", output) if output in connected else None
+        assert wire == expected, (settings, output, wire)
+    # The render reads what the wires show.
+    outputs_builder.node("surface_shader").setNamedInput("roughness", sinks["w"][0], "value")
+    graph = ch.material_graph(outputs_builder)
+    cells = voronoi.userData("cycles_graph_id")
+    links = {(link["from"]["socket"], link["to"]["socket"]) for link in graph["links"] if link["from"]["node"] == cells}
+    assert (("w", "value1") in links) == ("w" in connected), (settings, links)
+checks.append(dict(name="Voronoi wires follow their outputs and come back with them", steps=len(steps)))
+# A remembered wire does not replace a wire the artist made meanwhile.
+voronoi.setParms(dict(dimensions="3D"))
+other = outputs_builder.createNode("cycles::value::1", "artist_value")
+sinks["w"][0].setNamedInput("value1", other, "value")
+voronoi.setParms(dict(dimensions="4D"))
+assert source(*sinks["w"]) == ("artist_value", "value")
+sinks["w"][0].setNamedInput("value1", voronoi, "w")
+# Undo of the option brings the wires back; Redo takes them off again.
+undo = hou.undos.areEnabled()
+if undo:
+    with hou.undos.group("Change Voronoi feature"):
+        voronoi.parm("feature").set("n_sphere_radius")
+    assert all(wire is None for wire in attached().values())
+    hou.undos.performUndo()
+    assert voronoi.evalParm("feature") == "f1" and attached() == {o: ("cells", o) for o in sinks}, attached()
+    hou.undos.performRedo()
+    assert voronoi.evalParm("feature") == "n_sphere_radius" and all(w is None for w in attached().values())
+    voronoi.parm("feature").set("f1")
+    checks.append(dict(name="Undo and Redo of the option restore and retire the wires"))
+else:
+    checks.append(dict(name="Undo and Redo of the option", untested="undo is disabled in this session"))
+# Remembered wires are saved with the scene.
+voronoi.parm("feature").set("n_sphere_radius")
+sink_paths = {o: (s.path(), name) for o, (s, name) in sinks.items()}
+outputs_hip = dest / "output-options.hiplc"
+hou.hipFile.save(str(outputs_hip))
+hou.hipFile.load(str(outputs_hip), suppress_save_prompt=True, ignore_load_warnings=True)
+voronoi = hou.node("/mat/output_options/cells")
+sinks = {o: (hou.node(path), name) for o, (path, name) in sink_paths.items()}
+outputs_builder = hou.node("/mat/output_options")
+assert all(wire is None for wire in attached().values())
+voronoi.parm("feature").set("f1")
+assert attached() == {o: ("cells", o) for o in sinks}, attached()
+# A scene saved with outputs in another place (1D: W third, Position remembered) loads as saved,
+# also beside a Voronoi Texture with the outputs in their first places.
+voronoi.parm("dimensions").set("1D")
+outputs_builder.createNode("cycles::voronoi_texture::1", "cells_3d")
+hou.hipFile.save(str(outputs_hip))
+hou.hipFile.load(str(outputs_hip), suppress_save_prompt=True, ignore_load_warnings=True)
+voronoi = hou.node("/mat/output_options/cells")
+sinks = {o: (hou.node(path), name) for o, (path, name) in sink_paths.items()}
+outputs_builder = hou.node("/mat/output_options")
+assert shown(voronoi) == ("distance", "color", "w")
+assert attached() == dict(distance=("cells", "distance"), color=("cells", "color"), position=None, w=("cells", "w"))
+voronoi.parm("dimensions").set("4D")
+assert attached() == {o: ("cells", o) for o in sinks}, attached()
+checks.append(dict(name="Remembered wires and moved outputs survive a save and load"))
+# Vector Math: one output, Vector or Value.
+vm = outputs_builder.createNode("cycles::vector_math::1", "ops")
+vm.parm("math_type").set("add")
+assert shown(vm) == ("vector",)
+to_vector = outputs_builder.createNode("cycles::separate_xyz::1", "to_vector")
+to_vector.setNamedInput("vector", vm, "vector")
+vm.parm("math_type").set("dot_product")
+assert shown(vm) == ("value",) and source(to_vector, "vector") is None
+to_value = outputs_builder.createNode("cycles::math::1", "to_value")
+to_value.setNamedInput("value1", vm, "value")
+vm.parm("math_type").set("cross_product")
+assert source(to_vector, "vector") == ("ops", "vector") and source(to_value, "value1") is None
+vm.parm("math_type").set("length")
+assert source(to_vector, "vector") is None and source(to_value, "value1") == ("ops", "value")
+checks.append(dict(name="Vector Math shows one output and its wires follow"))
 report = dict(
     result="passed",
     device=args.device,
@@ -256,4 +378,4 @@ report = dict(
     scope="Native connector/pane state against Blender factory availability, independent rendered values, dormant branch recovery and HIP reload. GUI interaction and physical display are separate.",
 )
 (dest / "report.json").write_text(json.dumps(report, indent=2))
-print(json.dumps(dict(result="passed", variants=checked, checks=len(checks))))
+print(json.dumps(dict(result="passed", variants=checked, checks=len(checks), undo=undo)))

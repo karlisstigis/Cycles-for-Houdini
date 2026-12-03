@@ -91,6 +91,19 @@ def _source(connection):
     return item, index
 
 
+def _output_shown(connection):
+    """A wire on an output its node's settings do not show counts as not connected, as in Blender."""
+    try:
+        source, index = _source(connection)
+    except ValueError:
+        return True  # reported where the connection is translated
+    if source.type().name() not in _definitions():
+        return True
+    from .. import _native
+
+    return index < _native.vop_visible_outputs(source.sessionId())
+
+
 def _reachable_children(builder, output, now, output_mode, input_active, output_scope=None):
     """Follow used subnet ports, not every child of a participating subnet."""
     used, visited, executing = {output}, set(), set()
@@ -138,7 +151,7 @@ def _reachable_children(builder, output, now, output_mode, input_active, output_
                 and ((connection.outputName() == "displacement") != (output_scope == "displacement"))
             ):
                 continue
-            if input_active(node, connection.outputName()):
+            if input_active(node, connection.outputName()) and _output_shown(connection):
                 visit(*_source(connection))
 
     visit(output)
@@ -670,7 +683,7 @@ def _material_graph(builder, at_time=None, *, evaluation=None, output_scope=None
         if definition is None:
             raise ValueError("Unsupported Cycles material node: " + node.path())
         connections = sorted(
-            (item for item in node.inputConnections() if input_active(node, item.outputName())),
+            (item for item in node.inputConnections() if input_active(node, item.outputName()) and _output_shown(item)),
             key=lambda item: item.inputIndex(),
         )
         connected = {connection.outputName() for connection in connections}
@@ -770,7 +783,7 @@ def _material_graph(builder, at_time=None, *, evaluation=None, output_scope=None
                 raise ValueError("Unconnected closure default cannot feed a scalar/vector input")
     # Ramp outputs lower lazily: an unused invalid Color/Alpha branch must not
     # participate in validation or discard the other output.
-    connections = outputs[0].inputConnections()
+    connections = [connection for connection in outputs[0].inputConnections() if _output_shown(connection)]
     if output_scope is not None:
         connections = [
             connection

@@ -178,6 +178,34 @@ inline ShaderUiHidden native_shader_hidden(const std::string &kind, const std::s
   }
   return {};
 }
+// Outputs the node shows only for some settings, as in Blender.
+inline ShaderUiHidden native_shader_output_hidden(const std::string &kind, const std::string &socket) {
+  if (kind == "vector_math") {
+    if (socket == "value")
+      return ui_unless("math_type", {"distance", "length", "dot_product"});
+    if (socket == "vector")
+      return ui_when("math_type", {"distance", "length", "dot_product"});
+  } else if (kind == "voronoi_texture") {
+    if (socket == "distance")
+      return ui_when("feature", {"n_sphere_radius"});
+    if (socket == "color")
+      return ui_when("feature", {"distance_to_edge", "n_sphere_radius"});
+    if (socket == "position") {
+      auto result = ui_when("feature", {"distance_to_edge", "n_sphere_radius"});
+      result.push_back({{"dimensions", "1D", true}});
+      return result;
+    }
+    if (socket == "w") {
+      auto result = ui_when("feature", {"distance_to_edge", "n_sphere_radius"});
+      result.push_back({{"dimensions", "2D", true}});
+      result.push_back({{"dimensions", "3D", true}});
+      return result;
+    }
+    if (socket == "radius")
+      return ui_unless("feature", {"n_sphere_radius"});
+  }
+  return {};
+}
 // When a port is in use. Mostly the same as its parameter; Map Range's ports serve both data types.
 inline ShaderUiHidden native_shader_port_hidden(const std::string &kind, const std::string &socket) {
   if (kind == "map_range") {
