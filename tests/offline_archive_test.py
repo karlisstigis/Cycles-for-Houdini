@@ -507,6 +507,24 @@ class OfflineArchiveTest(unittest.TestCase):
             ):
                 self.assertIs(self.offline._authored_growth(root, record), expected, (nodes, wires))
 
+    def test_renumbered_inputs_keep_the_same_structure(self):
+        # Shader inputs can take a new order; a saved wire is restored by name, at another input number.
+        nodes = [dict(path=".", type="cycles::material::1"), dict(path="shader", type="cycles::x::1")]
+        record = self.record(nodes)
+        record["connections"] = [dict(target="shader", input=1, source=".", output=0)]
+        root = Mock()
+        for wires, expected in (
+            ([dict(target="shader", input=2, source=".", output=0)], True),
+            ([], False),  # the wire was lost
+            ([dict(target="shader", input=1, source=".", output=1)], False),  # another output
+        ):
+            with (
+                patch.object(self.offline, "_graph_nodes", return_value=nodes),
+                patch.object(self.offline, "_graph_connections", return_value=wires),
+            ):
+                self.assertIs(self.offline._same_structure(root, record), expected, wires)
+                self.assertIs(self.offline._authored_growth(root, record), bool(wires), wires)
+
     def test_inspection_accepts_growth_only_for_separated_originals(self):
         root = Mock()
         root.userData.return_value = self.identity

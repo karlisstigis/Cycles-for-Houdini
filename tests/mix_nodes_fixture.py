@@ -35,7 +35,7 @@ def check_layout(node, check_color=True):
         assert node.inputDataTypes() == (
             ("float", "float", "float")
             if kind == "float"
-            else ("vector", "vector", "vector" if non_uniform else "float")
+            else ("vector" if non_uniform else "float", "vector", "vector")
         ), node.inputDataTypes()
         assert node.parm("use_clamp").parmTemplate().label() == "Clamp Factor"
         if check_color:
@@ -43,17 +43,18 @@ def check_layout(node, check_color=True):
             assert np.allclose(node.color().rgb(), np.asarray(rgb) / 255, atol=1e-6), node.color().rgb()
     drawn = _native.vop_connector_layout(node.sessionId())
     assert not any(p["group"] for p in drawn)
-    assert [p["name"] for p in drawn] == list(data) + [factor], drawn
+    # Factor first, then the two inputs, as in Blender.
+    assert [p["name"] for p in drawn] == [factor] + list(data), drawn
     names = [p.name() for p in node.parmTemplateGroup().entries()]
-    assert names.index(factor if shader else pane_factor) > max(
+    assert names.index(factor if shader else pane_factor) < min(
         names.index(n) for n in (data if shader else pane_data)
     ), names
     node.updateParmStates()
     assert all(p.isDisabled() for p in node.parmTuple(factor if shader else pane_factor))
     assert node.inputLabels()[node.inputIndex(factor)] == "Factor"
     if shader:
-        assert node.inputNames() == ("closure1", "closure2", "fac")
-        assert node.inputLabels()[:2] == ("Shader 1", "Shader 2") and node.outputLabels() == ("Shader",)
+        assert node.inputNames() == ("fac", "closure1", "closure2")
+        assert node.inputLabels()[1:] == ("Shader 1", "Shader 2") and node.outputLabels() == ("Shader",)
         assert node.type().description() == "Cycles Mix Shader"
         for name in data:
             parm = node.parmTuple(name)

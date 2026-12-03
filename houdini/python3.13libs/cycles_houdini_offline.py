@@ -338,9 +338,19 @@ def _graph_connections(root):
     return sorted(result, key=lambda wire: (wire["target"], wire["input"], wire["source"], wire["output"]))
 
 
+def _wire_ends(wires):
+    """Wires by their two ends, without the input's number.
+
+    A node's inputs can take a new order in a later version (shader inputs follow Blender's order);
+    Houdini restores a saved wire by the input's name, so the same wire then has another input number.
+    That is neither damage nor an edit. A lost wire or node still changes the ends.
+    """
+    return Counter((wire["target"], wire["source"], wire["output"], bool(wire.get("indirect"))) for wire in wires)
+
+
 def _same_structure(node, record):
     return _graph_nodes(node) == sorted(record["nodes"], key=lambda row: row["path"]) and (
-        "connections" not in record or _graph_connections(node) == record["connections"]
+        "connections" not in record or _wire_ends(_graph_connections(node)) == _wire_ends(record["connections"])
     )
 
 
@@ -411,7 +421,7 @@ def _separate_copies(records):
 
 
 def _authored_growth(node, record):
-    """True when the root still has every archived node (same type) and every archived input wired.
+    """True when the root still has every archived node (same type) and each node as many wired inputs.
 
     Loading damage removes nodes, replaces their types or drops wires; it never adds
     nodes or reconnects an input to another source. Only such additions remain.
@@ -419,8 +429,10 @@ def _authored_growth(node, record):
     current = {row["path"]: row["type"] for row in _graph_nodes(node)}
     if any(current.get(row["path"]) != row["type"] for row in record["nodes"]):
         return False
-    wired = {(wire["target"], wire["input"]) for wire in _graph_connections(node)}
-    return all((wire["target"], wire["input"]) in wired for wire in record.get("connections", ()))
+    # Counted per node, not by input number: inputs may be renumbered (see _wire_ends).
+    archived = Counter(wire["target"] for wire in record.get("connections", ()))
+    wired = Counter(wire["target"] for wire in _graph_connections(node))
+    return all(wired[target] >= count for target, count in archived.items())
 
 
 def _defer(callback):

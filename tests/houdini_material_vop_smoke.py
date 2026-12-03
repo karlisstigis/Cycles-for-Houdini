@@ -50,21 +50,11 @@ for definition in catalogue["definitions"]:
         and not socket["internal_svm"]
         and not (definition["engine_type"] == "bump" and socket["id"] in ("sample_center", "sample_x", "sample_y"))
     )
-    if definition["engine_type"] in ("fresnel", "layer_weight"):
-        # Normal (OSL-internal default, still a port) follows IOR / Blend, as in Blender.
-        expected_inputs = tuple(name for name in expected_inputs if name != "normal") + ("normal",)
-    if definition["engine_type"] in (
-        "mix",
-        "mix_closure",
-        "mix_color",
-        "mix_float",
-        "mix_vector",
-        "mix_vector_non_uniform",
-        "float_curve",
-        "rgb_curves",
-        "vector_curves",
-    ):
-        expected_inputs = tuple(name for name in expected_inputs if name != "fac") + ("fac",)
+    # The ports take the order of Blender's node (tests/houdini_shader_node_parity_smoke.py checks it);
+    # here every linkable engine input is a port exactly once.
+    ordered = tuple(name for name in node.inputNames() if name in expected_inputs)
+    if len(ordered) == len(expected_inputs) == len(node.inputNames()):
+        expected_inputs = ordered
     if definition["engine_type"].startswith("index_switch_"):
         # The catalogue's item0 is a prototype; the native multiparm starts
         # with two independently addressable items and expands its ports.
@@ -74,7 +64,8 @@ for definition in catalogue["definitions"]:
         assert node.inputNames() == ("index", "item0", "item1", "item2")
         node.parm("item_count").set(2)
     assert node.inputNames() == expected_inputs, (definition["engine_type"], node.inputNames(), expected_inputs)
-    assert node.outputNames() == tuple(socket["id"] for socket in definition["outputs"])
+    # Outputs follow Blender's order and options (tests/houdini_shader_node_parity_smoke.py checks them).
+    assert set(node.outputNames()) <= {socket["id"] for socket in definition["outputs"]}, node.outputNames()
     if definition["engine_type"] == "attribute":
         assert node.parm("attribute").eval() == "Cd", "Authored Houdini Cd default is missing"
     for socket in definition["inputs"]:

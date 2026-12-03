@@ -63,7 +63,6 @@ panels = {
         ],
         "Transmission": [
             "transmission_weight",
-            "thin_wall",
             "transmission_dispersion_scale",
             "transmission_dispersion_abbe_number",
         ],
@@ -96,7 +95,7 @@ for kind, expected in panels.items():
         surface = node.parmTemplateGroup().entries()[0]
         assert surface.parmTemplates()[0].name() == "base_color"
         drawn = [p["name"] for p in _native.vop_connector_layout(node.sessionId()) if not p["group"]]
-        assert drawn[:6] == ["base_color", "metallic", "roughness", "ior", "alpha", "normal"], drawn
+        assert drawn[:7] == ["base_color", "metallic", "roughness", "ior", "alpha", "thin_wall", "normal"], drawn
         assert node.parm("subsurface_weight").parmTemplate().label() == "Weight"
         assert node.parm("coat_roughness").parmTemplate().label() == "Roughness"
 

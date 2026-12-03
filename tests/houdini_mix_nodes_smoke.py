@@ -21,11 +21,12 @@ for kind in PRIVATE_KINDS:
 if old_hip.exists():
     hou.hipFile.load(str(old_hip), suppress_save_prompt=True, ignore_load_warnings=True)
     builder = hou.node("/mat/mix_saved_wiring")
+    data_inputs = dict(mix_closure=("closure1", "closure2"), mix_color=("a", "b"))
     for kind in ("mix_closure", "mix_color"):
         node = builder.node("saved_" + kind)
         check_layout(node)
         assert node.input(node.inputIndex("fac")) == builder.node("old_factor")
-        assert [node.input(i).name() for i in (0, 1)] == (
+        assert [node.input(node.inputIndex(name)).name() for name in data_inputs[kind]] == (
             ["old_shader_a", "old_shader_b"] if kind == "mix_closure" else ["old_a", "old_b"]
         )
     checks.append(dict(name="Existing modern Mix and Mix Shader named HIP wiring retained", nodes=2))
@@ -180,7 +181,7 @@ modern = hou.node(path).node("mix")
 for kind in ("color", "float", "vector"):
     modern.parm("data_type").set(kind)
     check_layout(modern)
-assert modern.input(modern.inputIndex("a")) is not None and modern.inputNames() == ("a", "b", "fac")
+assert modern.input(modern.inputIndex("a")) is not None and modern.inputNames() == ("fac", "a", "b")
 report = dict(
     result="passed",
     device=device,

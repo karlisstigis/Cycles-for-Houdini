@@ -187,22 +187,21 @@ struct ShaderUiPanel {
 };
 inline std::vector<ShaderUiPanel> native_shader_panels(const std::string &kind) {
   if (kind == "principled_bsdf")
-    return {
-        {"diffuse", "Diffuse", {"diffuse_roughness"}},
-        {"subsurface",
-         "Subsurface",
-         {"subsurface_method", "subsurface_weight", "subsurface_radius", "subsurface_scale", "subsurface_ior",
-          "subsurface_anisotropy"}},
-        {"specular",
-         "Specular",
-         {"distribution", "specular_ior_level", "specular_tint", "anisotropic", "anisotropic_rotation", "tangent"}},
-        {"transmission",
-         "Transmission",
-         {"transmission_weight", "thin_wall", "transmission_dispersion_scale", "transmission_dispersion_abbe_number"}},
-        {"coat", "Coat", {"coat_weight", "coat_roughness", "coat_ior", "coat_tint", "coat_normal"}},
-        {"sheen", "Sheen", {"sheen_weight", "sheen_roughness", "sheen_tint"}},
-        {"emission", "Emission", {"emission_color", "emission_strength"}},
-        {"thin_film", "Thin Film", {"thin_film_thickness", "thin_film_ior"}}};
+    return {{"diffuse", "Diffuse", {"diffuse_roughness"}},
+            {"subsurface",
+             "Subsurface",
+             {"subsurface_method", "subsurface_weight", "subsurface_radius", "subsurface_scale", "subsurface_ior",
+              "subsurface_anisotropy"}},
+            {"specular",
+             "Specular",
+             {"distribution", "specular_ior_level", "specular_tint", "anisotropic", "anisotropic_rotation", "tangent"}},
+            {"transmission",
+             "Transmission",
+             {"transmission_weight", "transmission_dispersion_scale", "transmission_dispersion_abbe_number"}},
+            {"coat", "Coat", {"coat_weight", "coat_roughness", "coat_ior", "coat_tint", "coat_normal"}},
+            {"sheen", "Sheen", {"sheen_weight", "sheen_roughness", "sheen_tint"}},
+            {"emission", "Emission", {"emission_color", "emission_strength"}},
+            {"thin_film", "Thin Film", {"thin_film_thickness", "thin_film_ior"}}};
   if (kind == "glass_bsdf" || kind == "metallic_bsdf")
     return {{"thin_film", "Thin Film", {"thin_film_thickness", "thin_film_ior"}}};
   if (kind == "volume_coefficients")

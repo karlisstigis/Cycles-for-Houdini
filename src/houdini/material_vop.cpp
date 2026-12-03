@@ -6,6 +6,7 @@
 #include "material_subnet.h"
 #include "material_vop.h"
 #include "material_vop_ui.h"
+#include "material_vop_blender.h"
 #include "material_preview.h"
 #include "scene_persistence.h"
 #include <PRM/PRM_SpareData.h>
@@ -963,6 +964,37 @@ void blender_defaults(Definition &definition) {
     socket->authoring_default = value;
   }
 }
+// Connectors follow the order of Blender's node (material_vop_blender.h); connectors Blender does
+// not have follow Blender's.
+void blender_order(std::vector<ch::ShaderSocketDefinition> &sockets, const std::string &kind, bool outputs) {
+  const auto *order = ch::blender_nodes::order(kind, outputs);
+  if (!order)
+    return;
+  const auto rank = [&](const auto &socket) {
+    return std::find(order->begin(), order->end(), socket.id) - order->begin();
+  };
+  std::stable_sort(sockets.begin(), sockets.end(), [&](const auto &a, const auto &b) { return rank(a) < rank(b); });
+}
+// The parameters of connectors take the same order among themselves; dropdowns and other controls keep
+// their places.
+void blender_template_order(std::vector<PRM_Template> &templates, const std::string &kind) {
+  const auto *order = ch::blender_nodes::order(kind, false);
+  if (!order)
+    return;
+  const auto rank = [&](const PRM_Template &item) {
+    return std::find(order->begin(), order->end(), std::string(item.getToken())) - order->begin();
+  };
+  std::vector<std::size_t> slots;
+  std::vector<PRM_Template> items;
+  for (std::size_t i = 0; i < templates.size(); ++i)
+    if (templates[i].getToken() && rank(templates[i]) < std::ptrdiff_t(order->size())) {
+      slots.push_back(i);
+      items.push_back(templates[i]);
+    }
+  std::stable_sort(items.begin(), items.end(), [&](const auto &a, const auto &b) { return rank(a) < rank(b); });
+  for (std::size_t i = 0; i < slots.size(); ++i)
+    templates[slots[i]] = items[i];
+}
 void parameters(Definition &definition) {
   const bool sky = definition.shader.engine_type == "sky_texture";
   const bool mix = ch::native_shader_is_mix(definition.shader.engine_type);
@@ -1353,23 +1385,24 @@ void parameters(Definition &definition) {
           true); // Owned inline text is available through the graph API; native authoring uses File Name.
   }
   if (mix) {
-    // Flat VOP connectors follow input indices, independently of parameter
-    // order. Reorder the host ports too; their stable names let Houdini
-    // restore existing named HIP connections without changing engine IDs.
-    std::stable_partition(definition.inputs.begin(), definition.inputs.end(),
-                          [](const auto &socket) { return socket.id != "fac" && socket.id != "fac_vector"; });
-    // Hidden shader labels supply ordering metadata without introducing
-    // editable shader constants in the parameter pane.
+    // Settings first, then Factor, A and B as in Blender, with each data type's parameter beside its
+    // port. Hidden shader labels supply ordering metadata without introducing editable shader constants
+    // in the parameter pane. The ports themselves take Blender's order below.
     const auto rank = [&](const PRM_Template &item) {
-      const auto socket = std::find_if(definition.shader.inputs.begin(), definition.shader.inputs.end(),
-                                       [&](const auto &input) { return input.id == item.getToken(); });
-      return socket == definition.shader.inputs.end() || !socket->linkable ? 0
-             : socket->id == "fac" || socket->id == "fac_vector"           ? 2
-                                                                           : 1;
+      const std::string id = item.getToken() ? item.getToken() : "";
+      return id == "fac" || id == "fac_vector"                  ? 1
+             : id == "a" || id == "a_float" || id == "a_vector" ? 2
+             : id == "b" || id == "b_float" || id == "b_vector" ? 3
+             : id == "closure1"                                 ? 2
+             : id == "closure2"                                 ? 3
+                                                                : 0;
     };
     std::stable_sort(definition.templates.begin(), definition.templates.end(),
                      [&](const auto &a, const auto &b) { return rank(a) < rank(b); });
   }
+  blender_order(definition.inputs, definition.shader.engine_type, false);
+  if (!mix && !curve_kind(definition.shader.engine_type))
+    blender_template_order(definition.templates, definition.shader.engine_type);
   if (definition.builder)
     material_settings_separator(definition);
   const auto panels = ch::native_shader_panels(definition.shader.engine_type);
@@ -1434,6 +1467,7 @@ void parameters(Definition &definition) {
     curve_parameters(definition);
   definition.templates.emplace_back();
   definition.outputs = definition.shader.outputs;
+  blender_order(definition.outputs, definition.shader.engine_type, true);
 }
 void type_info(VOP_TypeInfo &info, const std::string &type) {
   if (type == "closure")
@@ -2169,16 +2203,17 @@ void newVopOperator(OP_OperatorTable *table) {
   surface.type = "closure";
   surface.linkable = true;
   output->inputs.push_back(surface);
+  // Surface, Volume, Displacement as in Blender. Saved wires are restored by the input's name.
+  auto medium = surface;
+  medium.id = "volume";
+  medium.label = "Volume";
+  output->inputs.push_back(medium);
   ch::ShaderSocketDefinition displacement;
   displacement.id = "displacement";
   displacement.label = "Displacement";
   displacement.type = "vector";
   displacement.linkable = true;
   output->inputs.push_back(displacement);
-  auto medium = surface;
-  medium.id = "volume";
-  medium.label = "Volume";
-  output->inputs.push_back(medium);
   output->templates.emplace_back();
   table->addOperator(new CyclesOperator(*output));
   definitions().push_back(std::move(output));
