@@ -300,7 +300,7 @@ In Link mode the asset is meant to render as it does in Blender's Cycles:
   Gaussian splat point clouds are not rendered in Link mode yet. They are
   skipped with one warning per type naming the objects, and the rest of the
   selection renders.
-- The Attribute node's Fac output on a UV map gives U, as in Blender.
+- The Attribute node's Factor output on a UV map gives U, as in Blender.
 - **Geometry > Pointiness** and **Geometry > Random Per Island** give
   Blender's numbers: Pointiness is worked out from the mesh's real edges and
   Blender's vertex normals (quad and n-gon diagonals no longer count), and an

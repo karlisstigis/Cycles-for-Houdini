@@ -541,9 +541,9 @@ def test_math_nodes_fold_or_map_to_cycles_nodes():
     assert approx(surface(plan)["base_color"], (0.9, 0.8, 0.7))  # constant invert folded
 
 
-def test_color_remap_maps_to_vector_map_range_with_its_own_clamp_parameter():
-    # Vector Map Range names its clamp toggle use_clamp; `clamp` (Map Range's name) would
-    # raise "Cycles parameter is missing" when the plan is built.
+def test_color_remap_maps_to_vector_map_range():
+    # A colour range becomes Map Range with Data Type Vector (one node, as in Blender); its
+    # constant ranges go to the vector parameters.
     nodes = {
         "/mat/b/img": dict(type="mtlximage", name="albedo", parms=dict(signature="color3", file="a.png"), inputs={}),
         "/mat/b/rng": dict(
@@ -556,9 +556,11 @@ def test_color_remap_maps_to_vector_map_range_with_its_own_clamp_parameter():
     plan = materialx.plan_materialx(
         graph("mtlxstandard_surface", {}, nodes, inputs={"base_color": ["/mat/b/rng", "out"]})
     )
-    ranges = [node for node in plan.nodes.values() if node.type == "vector_map_range"]
-    assert ranges and all("clamp" not in node.parms for node in ranges)
-    assert sorted(node.parms["use_clamp"] for node in ranges) == [0, 1]
+    ranges = [node for node in plan.nodes.values() if node.type == "map_range"]
+    assert ranges and all(node.parms["data_type"] == "vector" for node in ranges)
+    assert all("use_clamp" not in node.parms and "to_min" not in node.parms for node in ranges)
+    assert sorted(node.parms["clamp"] for node in ranges) == [0, 1]
+    assert any(approx(node.parms.get("to_min_vector", ()), (0.2, 0.2, 0.2)) for node in ranges)
 
 
 def test_open_pbr_mapping():

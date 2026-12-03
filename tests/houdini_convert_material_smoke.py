@@ -252,11 +252,15 @@ try:
     color_range.setNamedInput("in", range_image, "out")
     range_net.node("mtlxstandard_surface").setNamedInput("base_color", color_range, "out")
     [ranged] = convert.convert([range_net])
-    vector_ranges = [n for n in ranged.material.children() if n.type().name() == "cycles::vector_map_range::1"]
+    vector_ranges = [
+        n
+        for n in ranged.material.children()
+        if n.type().name() == "cycles::map_range::1" and n.evalParm("data_type") == "vector"
+    ]
     check(
-        "colour range -> Vector Map Range with its clamp (use_clamp)",
-        sorted(n.parm("use_clamp").eval() for n in vector_ranges) == [0, 1],
-        ([(n.name(), n.parm("use_clamp").eval()) for n in vector_ranges], ranged.message),
+        "colour range -> Map Range with Data Type Vector and its clamp",
+        sorted(n.parm("clamp").eval() for n in vector_ranges) == [0, 1],
+        ([(n.name(), n.parm("clamp").eval()) for n in vector_ranges], ranged.message),
     )
     materials.material_graph(ranged.material)
 

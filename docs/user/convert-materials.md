@@ -81,7 +81,7 @@ As Standard Surface, with: base_weight, base_metalness, base_diffuse_roughness; 
 | normalmap | Normal Map (tangent; a scale other than 1 is reported as approximated) |
 | bump | Bump (scale → Distance) |
 | multiply, add, subtract, divide, power, mix, invert | Math (values) or Mix Color (colours); constants are folded |
-| clamp, remap, range | Clamp, Map Range, Vector Map Range (+ Gamma for range) |
+| clamp, remap, range | Clamp, Map Range with Data Type Float or Vector (+ Gamma for range) |
 | contrast, colorcorrect | Brightness/Contrast, Hue/Saturation/Value, Gamma, Mix Color (colorcorrect saturation is reported) |
 | hsvadjust | Hue/Saturation/Value |
 | separate3c, extract (image alpha too), constant, dot | Separate Color, image Alpha, folded values |

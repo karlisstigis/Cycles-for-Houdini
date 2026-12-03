@@ -111,12 +111,10 @@ _WORLD_TYPES = {"Background": "background_shader", "TexSky": "sky_texture"}
 def node_kind(item, world=False):
     """The native engine type for a Blender node record, or None when there is none.
 
-    Blender's Map Range is one node for floats and vectors; Cycles has two
-    (shader.cpp: VectorMapRangeNode for data type FLOAT_VECTOR).
+    Blender's Map Range is one node for floats and vectors, and so is the native Map Range: its Data
+    Type selects the float or the vector engine node.
     """
     short = item["type"].removeprefix("ShaderNode")
-    if short == "MapRange" and item.get("properties", {}).get("data_type") == "FLOAT_VECTOR":
-        return "vector_map_range"
     kind = _TYPES.get(short)
     if kind is None and world:
         kind = _WORLD_TYPES.get(short)
@@ -162,6 +160,8 @@ _ENUM_TOKENS = {
 # rotation mix in shaders).
 _MIX_DATA_TYPES = {"FLOAT": "float", "VECTOR": "vector", "RGBA": "color"}
 _MIX_FACTOR_MODES = {"UNIFORM": "uniform", "NON_UNIFORM": "non_uniform"}
+# Blender Map Range data types -> the native Map Range's data_type.
+_MAP_RANGE_DATA_TYPES = {"FLOAT": "float", "FLOAT_VECTOR": "vector"}
 # World mode: Blender evaluates these default inputs as the Blender-world view direction
 # (Background shading: Position = Generated = Object = the direction), and the native
 # defaults are the same quantities in Houdini world, so they get explicit wiring.
@@ -759,10 +759,8 @@ class _Builder:
             aliases["vector_type"] = "transform_type"
         if kind == "voronoi_texture":
             aliases["distance"] = "metric"
-        if kind in ("map_range", "vector_map_range"):
+        if kind == "map_range":
             aliases["interpolation_type"] = "range_type"
-        if kind == "vector_map_range":
-            aliases["clamp"] = "use_clamp"
         if kind in ("separate_color", "combine_color"):
             aliases["mode"] = "color_type"
         if kind == "mix_color":
@@ -811,6 +809,12 @@ class _Builder:
         if item["type"] == "ShaderNodeMixRGB":
             # The legacy MixRGB mixes colors; a new native Mix starts as Float.
             self.parameter(self.nodes[item["id"]], "data_type", "color")
+        if item["type"] == "ShaderNodeMapRange":
+            data_type = props.get("data_type", "FLOAT")
+            if data_type not in _MAP_RANGE_DATA_TYPES:
+                self.fail(item, "Unsupported Map Range data type: " + str(data_type))
+            self.parameter(self.nodes[item["id"]], "data_type", _MAP_RANGE_DATA_TYPES[data_type])
+            applied["data_type"] = "data_type"
         if "image" in item:
             self.image(item)
         if kind == "color_ramp":
@@ -924,10 +928,14 @@ class _Builder:
         host.setUserData("cycles_blender_curve", json.dumps(dict(source=source, snapshot=_snapshot(host, hou.time()))))
 
     def parameter_name(self, item, name):
-        """The parameter holding an unconnected input's value; the native Mix keeps one per data type."""
+        """The parameter holding an unconnected input's value; the native Mix and Map Range keep one per data type."""
+        props = item["properties"]
+        if item["type"] == "ShaderNodeMapRange":
+            vector = props.get("data_type", "FLOAT") == "FLOAT_VECTOR"
+            ports = ("value", "from_min", "from_max", "to_min", "to_max", "steps")
+            return name + "_vector" if vector and name in ports else name
         if item["type"] != "ShaderNodeMix":
             return name
-        props = item["properties"]
         data_type, mode = props.get("data_type", "RGBA"), props.get("factor_mode", "UNIFORM")
         if name in ("a", "b") and data_type in ("FLOAT", "VECTOR"):
             return name + ("_float" if data_type == "FLOAT" else "_vector")
@@ -962,6 +970,9 @@ class _Builder:
                 overrides = {0: "factor"}
             elif kind in ("float_curve", "rgb_curves", "vector_curves"):
                 overrides = {0: "fac", 1: "value"}
+            elif kind == "map_range":
+                # Blender's Vector input (Data Type Vector) is the native Map Range's Value port.
+                overrides = {6: "value"}
         elif kind == "color_ramp":
             overrides = {0: "color", 1: "alpha"}
         elif kind in ("float_curve", "rgb_curves", "vector_curves"):

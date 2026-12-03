@@ -25,7 +25,7 @@ vertex ownership is not an implicit per-point reduction. Conflicting particle
 primitive ownership makes that field unavailable without removing the points.
 
 Use Attribute's Vector output for reference positions such as `rest`, or its
-Color/Fac outputs for shading. Color Attribute accepts a named numeric field;
+Color/Factor outputs for shading. Color Attribute accepts a named numeric field;
 an empty layer selects `Cd`. UV Map accepts a named two/three-component field;
 an empty name or `uv` retains the default map. The existing default hair UV
 stream is root-based; a named hair field is explicitly per-key.

@@ -62,7 +62,7 @@ CONTROLS = {
     "metallic_physical": ("metallic_bsdf", dict(fresnel_type="f82")),
     "hair_melanin": ("principled_hair_bsdf", dict(parametrization="Direct coloring")),
     "scatter_rayleigh": ("scatter_volume", dict(phase="Henyey-Greenstein")),
-    "map_range_vector": ("vector_map_range", dict(range_type="linear")),
+    "map_range_vector": ("map_range", dict(range_type="linear")),
 }
 # Row by row from the top of the image (Blender +Y), left to right.
 CELLS = (

@@ -907,12 +907,13 @@ The exporter carries every RNA setting of an exported shader node (types BOOLEAN
 STRING, ENUM; `node_settings`), derived from the node's RNA rather than a list of names, so a
 setting Blender adds reaches the importer instead of being dropped. The importer maps each setting to
 a native parameter (name aliases, then `_ENUM_TOKENS` where Blender's enum item is another word than
-the native token, else a match by name), consumes it (Mix and Map Range data type, which picks
-`vector_map_range` in `node_kind`; Attribute type), lists it in `UNREAD_SETTINGS` (MixRGB Use Alpha:
+the native token, else a match by name), consumes it (Mix and Map Range data type, which set the native node's Data Type;
+Attribute type), lists it in `UNREAD_SETTINGS` (MixRGB Use Alpha:
 Blender's Cycles reads only the blend type and clamp), or fails naming it (`blender.material.unsupported`).
 Units: the Sky Texture's Sun Elevation, Size and Rotation are radians in Blender and degrees on the
 native node (`_DEGREE_SETTINGS`). The native Mix has three ports (`fac`, `a`, `b`) for every data type;
-`parameter_name` picks `a_float` / `a_vector` / `fac_vector` for an unconnected value.
+`parameter_name` picks `a_float` / `a_vector` / `fac_vector` for an unconnected value Map Range likewise
+keeps its ports for both data types and takes vector values in `value_vector`, `from_min_vector` and so on.
 
 Refused by name (no native equivalent in the pinned Cycles or no Houdini source): Attribute type View
 Layer and Light, Vector Transform Light space, From Instancer on Texture Coordinate and UV Map. Node

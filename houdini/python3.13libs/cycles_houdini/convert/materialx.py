@@ -356,17 +356,21 @@ class _Network:
             ):
                 self.plan.set(key, input, item)
             return Socket(key, "result", "float")
-        # Vector Map Range names its clamp toggle use_clamp (Map Range: clamp).
-        key = self.plan.add("vector_map_range", name, range_type="linear", use_clamp=int(bool(clamp)))
+        # Map Range with Data Type Vector, as in Blender: links reach the same ports, while vector
+        # values have their own parameters (value_vector, from_min_vector, ...).
+        key = self.plan.add("map_range", name, data_type="vector", range_type="linear", clamp=int(bool(clamp)))
         for input, item in (
-            ("vector", value),
+            ("value", value),
             ("from_min", inlow),
             ("from_max", inhigh),
             ("to_min", outlow),
             ("to_max", outhigh),
         ):
-            self.plan.set(key, input, as_color(item) if is_constant(item) else item)
-        return Socket(key, "vector", value.kind)
+            if is_constant(item):
+                self.plan.set(key, input + "_vector", as_color(item))
+            else:
+                self.plan.set(key, input, item)
+        return Socket(key, "result", value.kind)
 
     def node_remap(self, ident, output, label):
         get = lambda name, default: self.value(ident, name, label, default)  # noqa: E731

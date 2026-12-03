@@ -7,14 +7,16 @@ selects Shader 2. **Add Shader** adds their contributions. New tiles use
 `mix_shader` and `add_shader`. Closure remains an internal Cycles type term.
 
 **Mix** is the single modern node for **Float**, **Vector** and **Color** values.
-Select **Data Type** in its parameter pane. The three ports **A**, **B** and
-**Factor** adapt their types and keep their connections when the type changes.
-The pane shows the relevant typed defaults and controls. Connected defaults are
-disabled. Factor stays below the two inputs. Vector adds **Factor Mode** with
-**Uniform** and **Non-Uniform** factors; the latter mixes XYZ independently.
-Color adds blend modes and **Clamp Result**. **Clamp Factor** limits Factor to
-0..1; disable it to extrapolate. The Color-menu entry defaults to Color, Factor
-1 and gray A/B of 0.5, matching Blender authoring defaults. New tiles use `mix`.
+Select **Data Type** in its parameter pane. The three ports **Factor**, **A** and
+**B** (in Blender's order) adapt their types and keep their connections when the
+type changes. The pane shows the relevant typed defaults and controls. Connected
+defaults are disabled. Vector adds **Factor Mode** with **Uniform** and
+**Non-Uniform** factors; the latter mixes XYZ independently. Color adds blending
+modes and **Clamp Result**. **Clamp Factor** limits Factor to 0..1; disable it to
+extrapolate. A new Mix starts as Float, like Blender's Mix; the Tab menu's
+**Mix Color** entries (Cycles > Color > Mix Color: Blending Mode) start as Color
+with the chosen blending mode, like Blender's Mix Color entries. Factor 1 and gray A/B of 0.5 match Blender's authoring defaults.
+New tiles use `mix`.
 The legacy RGB mixer and separate typed backend mixers are not native nodes.
 The owned compiler selects the corresponding current typed Cycles graph node.
 
@@ -26,6 +28,40 @@ and Hue/Saturation/Value. The independent reference is
 `tests/fixtures/blender-shader-node-names.json`. Source/node identifiers remain
 internal implementation details. See `artifacts/modern-mix-evidence-20261019.json`
 for scoped CPU/both-GPU, five-frame, world and live-viewer checks.
+
+## Nodes as in Blender
+
+Every Cycles shader node shows what the same node shows in Blender 5.3: the
+same inputs and outputs, in Blender's order, with Blender's names (Factor,
+Brightness, Reflection, ...), including names that follow a dropdown, such as
+Base and Exponent for Math Power or Hue, Saturation and Value for Combine Color
+in HSV mode. Dropdowns list Blender's options in Blender's order with Blender's
+names and section breaks, under Blender's titles. Inputs and outputs Blender
+hides for an option are hidden too: for example IOR, Roughness and Anisotropy of
+Subsurface Scattering with Christensen-Burley, or Vector Math, which shows one
+output, Vector, or Value for Distance, Length and Dot Product. Voronoi Texture
+shows the outputs of its Feature and Dimensions. Map Range Clamp and UV Map From
+Instancer are checkboxes without a connector, as in Blender.
+
+When an option changes, a wire stays on its output while the new option has
+that output. A wire on an output the new option does not have is taken off and
+remembered by the node (also in the saved scene); the render treats it as not
+connected, as Blender does. It comes back when the option that has the output
+is chosen again, unless its input has meanwhile been wired to something else.
+Undo of the option brings the wire back too. A wire on an input that an option
+hides stays visible (Houdini keeps a connected input drawn), and is not used.
+
+**Map Range** is one node for floats and vectors, as in Blender: **Data Type**
+selects Float or Vector. Its ports keep their connections and take the selected
+type; Float and Vector each keep their own values.
+
+Parameter names, option tokens and node type names stay the engine's. Scripts
+should wire by name (`setNamedInput`) rather than by number, because input and
+output numbers follow Blender's order and output numbers follow the option.
+Labels in the parameter pane stay fixed; only connector names follow a
+dropdown. The reference is `tests/fixtures/blender-shader-nodes.json`, recorded
+from Blender through its Python interface, and
+`tests/houdini_shader_node_parity_smoke.py` compares every node with it.
 
 ## Mesh Pointiness
 
@@ -130,7 +166,7 @@ Principled controls stay above the folders, and labels inside them omit repeated
 section names. Engine socket/parameter names are unchanged.
 
 Operation-dependent inputs and their parameter rows adapt on Math, Vector Math,
-scalar/vector Map Range, Noise, Voronoi, White Noise, Gabor, Vector Rotate,
+Map Range, Noise, Voronoi, White Noise, Gabor, Vector Rotate,
 Mapping, Hair Principled, Metallic, volume phase functions, image box projection,
 Wave, Tangent and normal/vector-displacement coordinate controls. For example,
 Vector Math Multiply shows two vectors, Scale shows one vector plus Scale, and

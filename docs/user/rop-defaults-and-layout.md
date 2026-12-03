@@ -242,7 +242,7 @@ alignment changed:
 | RGB to BW / Color | 0 | 0.5 |
 | Color (RGB) / Value | 0 | 0.5 |
 | Blackbody / Temperature | 1200 | 6500 |
-| Map Range, Vector Map Range / Clamp | off | on |
+| Map Range (also the earlier vector Map Range) / Clamp | off | on |
 | Math / third Value | 0 | 0.5 |
 | Switch (Color) / False, True; Index Switch (Color) / items | 0 | 0.8 |
 | Enable Output / Enable | on | off |
