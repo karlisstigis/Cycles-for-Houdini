@@ -48,18 +48,36 @@ def fixture():
             "Cycles Sky Texture", "Cycles/Texture", dict(sky_type=("Type", [("preetham", "Preetham (Legacy)")]))
         ),
         secret=node("Cycles Secret", "Cycles/Converter", dict(mode=("Mode", [("a", "a")])), hidden=True),
+        mix_color=node(
+            "Cycles Mix",
+            "Cycles/Color",
+            dict(
+                blend_type=(
+                    "Blending Mode",
+                    [("mix", "Mix"), ("_separator_", "_separator_"), ("multiply", "Multiply")],
+                ),
+                data_type=("Data Type", [("float", "Float"), ("color", "Color")]),
+            ),
+            kind="mix_color",
+        ),
     )
 
 
 MENUS = dict(
-    math="math_type", map_range="range_type", vector_map_range="range_type", sky_texture="sky_type", secret="mode"
+    math="math_type",
+    map_range="range_type",
+    vector_map_range="range_type",
+    sky_texture="sky_type",
+    secret="mode",
+    mix_color=dict(parameter="blend_type", settings=dict(data_type="color"), node="Mix Color"),
 )
 
 
 def test_table_is_one_dropdown_per_node_with_a_stated_rule():
     source = (PACKAGE / "materials/tab_options.py").read_text(encoding="utf-8")
     assert "# Rule: the dropdown that changes what the node computes" in source
-    assert T.OPTION_MENUS and all(kind.isidentifier() and name.isidentifier() for kind, name in T.OPTION_MENUS.items())
+    rows = T.rows()
+    assert rows and all(kind.isidentifier() and row["parameter"].isidentifier() for kind, row in rows.items())
     # Exactly one literal table: OPTION_MENUS is the only dict of node types in the module.
     tree = ast.parse(source)
     tables = [n for n in ast.walk(tree) if isinstance(n, ast.Dict) and len(n.keys) > 3]
@@ -94,6 +112,8 @@ def test_entries_follow_the_live_definitions():
         "Linear (Map Range, Converter)",
         "Linear (Map Range, Vector)",
         "Preetham (Legacy) (Sky Texture)",
+        "Mix (Mix Color)",
+        "Multiply (Mix Color)",
     }
     maximum = by_label["Maximum (Math)"]
     assert maximum["node_type"] == "cycles::math::1"
@@ -105,6 +125,12 @@ def test_entries_follow_the_live_definitions():
     assert by_label["Linear (Map Range, Vector)"]["submenu"] == "Cycles/Vector/Map Range: Type"
     assert not any(entry["node_type"] == "cycles::secret::1" for entry in planned), "hidden nodes get no entries"
     assert len({entry["name"] for entry in planned}) == len(planned)
+    # Section breaks are not options; a row's settings go with each of its entries.
+    assert not any(entry["token"] == T.SEPARATOR for entry in planned)
+    multiply = by_label["Multiply (Mix Color)"]
+    assert multiply["submenu"] == "Cycles/Color/Mix Color: Blending Mode"
+    assert multiply["settings"] == dict(data_type="color") and maximum["settings"] == {}
+    assert multiply["help"] == "Cycles Mix with Blending Mode set to Multiply and Data Type set to Color."
 
 
 def test_table_naming_a_missing_node_or_dropdown_fails():
@@ -112,6 +138,8 @@ def test_table_naming_a_missing_node_or_dropdown_fails():
         T.entries(fixture(), dict(gone="type"))
     with pytest.raises(ValueError, match="missing dropdown: cycles::math::1 operation"):
         T.entries(fixture(), dict(math="operation"))
+    with pytest.raises(ValueError, match="missing setting: cycles::mix_color::1 data_type=rotation"):
+        T.entries(fixture(), dict(mix_color=dict(parameter="blend_type", settings=dict(data_type="rotation"))))
 
 
 def test_shelf_binds_each_entry_to_the_plain_node_and_one_shared_function():
@@ -130,9 +158,10 @@ def test_shelf_binds_each_entry_to_the_plain_node_and_one_shared_function():
         assert tool.find("toolSubmenu").text == entry["submenu"]
         assert [k.text for k in tool.findall("keywordList/keyword")] == entry["keywords"]
         script = tool.find("script").text.splitlines()
+        settings = f", {entry['settings']!r}" if entry["settings"] else ""
         assert script == [
             "from cycles_houdini.materials.tab_options import create_tool",
-            f"create_tool(kwargs, {entry['node_type']!r}, {entry['parameter']!r}, {entry['token']!r})",
+            f"create_tool(kwargs, {entry['node_type']!r}, {entry['parameter']!r}, {entry['token']!r}{settings})",
         ]
 
 
@@ -147,6 +176,9 @@ def test_create_tool_is_the_plain_generic_tool_with_the_option_as_a_parameter():
         (dict(pane="pane", inputs=[("a", 0)], parms=dict(other=1, math_type="maximum")), "cycles::math::1")
     ]
     assert kwargs["parms"] == dict(other=1), "the caller's kwargs are not changed"
+    with patch.dict(sys.modules, {"voptoolutils": module}):
+        T.create_tool({}, "cycles::mix_color::1", "blend_type", "multiply", dict(data_type="color"))
+    assert calls[-1] == (dict(parms=dict(data_type="color", blend_type="multiply")), "cycles::mix_color::1")
 
 
 def test_the_build_generates_seals_and_ships_the_entries():

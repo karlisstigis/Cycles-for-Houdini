@@ -489,7 +489,9 @@ option. Type `max` in the Tab menu inside a Cycles material and choose
 get the ordinary Math, Vector Math or Integer Math node with that operation
 already set. It is the same node as the plain entry, so saved scenes do not
 change, and it is placed the same way, including when you press Tab while
-dragging a wire.
+dragging a wire. Where the option hides the output the wire would go to, the
+wire comes from the output it shows: **Dot Product (Vector Math)** dropped on a
+wire from an input connects its Value.
 
 The entries are kept out of the main lists. Each node's options sit in their own
 submenu next to the node, named after the node and its dropdown, for example
@@ -499,18 +501,24 @@ light materials, which allow fewer nodes, show only the entries of the nodes
 they allow.
 
 Covered dropdowns: the operation of Math, Vector Math, Integer Math and Boolean
-Math; the type of Clamp, both Map Range nodes, Noise, Wave, Gradient and Sky
-Texture, Vector Rotate, Vector Transform, Mapping, Combine Color and Separate
-Color; the Blend Mode of Mix; the Feature of Voronoi Texture; the component of
-Toon BSDF and Hair BSDF; and the model of Principled Hair BSDF. Settings such as
-dimensions, distance metric, interpolation, projection, space or distribution
-have no entries. The two Map Range nodes, for floats and for vectors, name their
-submenu in the entry: **Linear (Map Range, Converter)** and **Linear (Map Range,
-Vector)**.
+Math; the type of Clamp, Noise, Wave, Gradient and Sky Texture, Vector Rotate,
+Vector Transform, Mapping, Combine Color and Separate Color; the Interpolation
+Type of Map Range; the Blending Mode of Mix; the Feature of Voronoi Texture; the
+component of Toon BSDF and Hair BSDF; and the model of Principled Hair BSDF.
+Settings such as dimensions, data type, distance metric, projection, space or
+distribution have no entries.
 
-The option names are the node's own dropdown names. Where a dropdown still shows
-the renderer's internal name, the entry writes it with spaces and capitals
-(`smooth_f1` becomes **Smooth F1**) and keeps the internal name as a search keyword.
+Blending modes apply to colours, so their entries make Blender's **Mix Color**:
+**Multiply (Mix Color)** places a Mix with Data Type Color and Blending Mode
+Multiply, in the submenu **Cycles > Color > Mix Color: Blending Mode**. The plain
+**Cycles Mix** entry starts as Float, like Blender's Mix; **Mix (Mix Color)** is
+Blender's Mix Color entry. If two nodes ever share a name, their entries also
+name the submenu that holds each node, so no two entries read the same.
+
+The option names are the node's own dropdown names, which are Blender's. Where a
+dropdown shows the renderer's internal name, the entry writes it with spaces and
+capitals (`smooth_f1` becomes **Smooth F1**) and keeps the internal name as a
+search keyword. Section breaks in a dropdown are not entries.
 The entries are made when the build is staged, from the nodes that build
 registers, so a renderer update brings its new options with it.
 

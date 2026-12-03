@@ -23,17 +23,22 @@ from xml.sax.saxutils import escape, quoteattr
 # phase function, subsurface method, direction and profile. Where a node has two dropdowns of
 # the first kind, the one an artist searches for is listed and the reason is given beside it.
 # Hidden node types never get entries. Keys are engine node types (cycles::<type>::1); values
-# are the dropdown's parameter name.
+# are the dropdown's parameter name, or a row with the dropdown, the settings that go with every
+# entry and the name the entries use for the node, where the dropdown only applies with such a
+# setting (Blender offers those entries under that name as well).
 OPTION_MENUS = {
     "math": "math_type",
     "vector_math": "math_type",
     "integer_math": "math_type",
     "boolean_math": "math_type",
     "clamp": "clamp_type",
+    # Interpolation Type, not Data Type: "stepped" or "smooth step" are what artists type, while
+    # Float or Vector follows from what the node is connected to.
     "map_range": "range_type",
-    "vector_map_range": "range_type",
-    # Blend Mode, not Data Type: "multiply", "overlay" or "screen" are what artists type.
-    "mix_color": "blend_type",
+    # Blending Mode, not Data Type: "multiply", "overlay" or "screen" are what artists type. The
+    # blending modes apply to colours only, so these entries make Blender's Mix Color: the Mix
+    # node with Data Type Color (a new Mix starts as Float).
+    "mix_color": dict(parameter="blend_type", settings=dict(data_type="color"), node="Mix Color"),
     "noise_texture": "type",
     # Feature, not Distance Metric: F1, F2, Smooth F1 and Distance to Edge are separate looks.
     "voronoi_texture": "feature",
@@ -53,6 +58,24 @@ OPTION_MENUS = {
 
 SHELF_FILE = "toolbar/CyclesNodeOptions.shelf"
 CATEGORY = "Vop"
+# A dropdown's section break (Blender's menus have them); not an option.
+SEPARATOR = "_separator_"
+
+
+def rows(menus=None):
+    """The table as rows: kind -> dict(parameter, settings, node)."""
+    menus = OPTION_MENUS if menus is None else menus
+    return {
+        kind: dict(parameter=row, settings={}, node=None)
+        if isinstance(row, str)
+        else dict(parameter=row["parameter"], settings=dict(row.get("settings", {})), node=row.get("node"))
+        for kind, row in menus.items()
+    }
+
+
+def options(dropdown):
+    """(token, label) of the dropdown's options, without its section breaks."""
+    return [(token, label) for token, label in zip(dropdown["items"], dropdown["labels"]) if token != SEPARATOR]
 
 
 def operator_name(kind):
@@ -97,30 +120,36 @@ def entries(node_types, menus=None):
     parameters) where parameters maps parameter name -> dict(label, items, labels). The plan
     fails when the table names a node or dropdown that does not exist, so it cannot go stale.
     """
-    menus = OPTION_MENUS if menus is None else menus
     chosen = []
-    for kind, parameter in menus.items():
+    for kind, row in rows(menus).items():
+        parameter = row["parameter"]
         node = node_types.get(kind)
         if node is None:
             raise ValueError(f"Tab option table names a missing node type: {operator_name(kind)}")
         dropdown = node["parameters"].get(parameter)
-        if dropdown is None or not dropdown["items"]:
+        if dropdown is None or not options(dropdown):
             raise ValueError(f"Tab option table names a missing dropdown: {operator_name(kind)} {parameter}")
+        for name, token in row["settings"].items():
+            setting = node["parameters"].get(name)
+            if setting is None or token not in setting["items"]:
+                raise ValueError(f"Tab option table names a missing setting: {operator_name(kind)} {name}={token}")
         if not node["hidden"]:
-            chosen.append((kind, parameter, node, dropdown))
-    # Two nodes may share a label (Map Range for floats and for vectors). Their entries then
-    # also name the Tab submenu that holds each node, so every entry reads differently.
+            chosen.append((kind, row, node, dropdown))
+    # Two nodes may share a name. Their entries then also name the Tab submenu that holds each
+    # node, so every entry reads differently.
     counts = {}
-    for _, _, node, _ in chosen:
-        counts[node_label(node["label"])] = counts.get(node_label(node["label"]), 0) + 1
+    for _, row, node, _ in chosen:
+        name = row["node"] or node_label(node["label"])
+        counts[name] = counts.get(name, 0) + 1
     result = []
-    for kind, parameter, node, dropdown in chosen:
-        name = node_label(node["label"])
+    for kind, row, node, dropdown in chosen:
+        parameter = row["parameter"]
+        name = row["node"] or node_label(node["label"])
         owner = name
         if counts[name] > 1:
             owner = f"{name}, {node['submenu'].rsplit('/', 1)[-1]}"
         submenu = f"{node['submenu']}/{name}: {dropdown['label']}"
-        for token, label in zip(dropdown["items"], dropdown["labels"]):
+        for token, label in options(dropdown):
             text = option_label(token, label)
             keywords = list(node["keywords"])
             if token.lower() not in text.lower():
@@ -136,7 +165,14 @@ def entries(node_types, menus=None):
                     keywords=keywords,
                     parameter=parameter,
                     token=token,
-                    help=f"{node['label']} with {dropdown['label']} set to {text}.",
+                    settings=dict(row["settings"]),
+                    help=f"{node['label']} with {dropdown['label']} set to {text}"
+                    + "".join(
+                        f" and {node['parameters'][key]['label']} set to "
+                        + dict(options(node["parameters"][key]))[value]
+                        for key, value in row["settings"].items()
+                    )
+                    + ".",
                 )
             )
     return result
@@ -151,7 +187,12 @@ def shelf_text(planned):
         "<shelfDocument>",
     ]
     for entry in planned:
-        call = "create_tool(kwargs, {!r}, {!r}, {!r})".format(entry["node_type"], entry["parameter"], entry["token"])
+        call = "create_tool(kwargs, {!r}, {!r}, {!r}{})".format(
+            entry["node_type"],
+            entry["parameter"],
+            entry["token"],
+            ", " + repr(entry["settings"]) if entry.get("settings") else "",
+        )
         lines += [
             f"  <tool name={quoteattr(entry['name'])} label={quoteattr(entry['label'])} icon={quoteattr(entry['icon'])}>",
             '    <toolMenuContext name="network">',
@@ -202,14 +243,34 @@ def live_node_types():
     return result
 
 
-def create_tool(kwargs, node_type, parameter, token):
-    """Place the plain node exactly as its own Tab entry does, with one dropdown option set.
+def create_tool(kwargs, node_type, parameter, token, settings=None):
+    """Place the plain node exactly as its own Tab entry does, with one dropdown option set (and the
+    settings of its table row).
 
     Houdini's generic tool applies kwargs["parms"] after creating, wiring and placing the node,
-    so wire-drag connections and placement are the plain entry's.
+    so wire-drag connections and placement are the plain entry's. An option can hide the output a
+    dragged wire went to (Vector Math's Dot Product shows only Value); the wire then comes from the
+    first output the option shows, as Blender's search from a dragged link does.
     """
     import voptoolutils
 
     args = dict(kwargs)
-    args["parms"] = dict(kwargs.get("parms") or {}, **{parameter: token})
-    return voptoolutils.genericTool(args, node_type)
+    args["parms"] = dict(kwargs.get("parms") or {}, **(settings or {}), **{parameter: token})
+    node = voptoolutils.genericTool(args, node_type)
+    if node is not None:
+        _keep_dragged_wires(node, kwargs.get("outputs") or ())
+    return node
+
+
+def _keep_dragged_wires(node, outputs):
+    import hou
+
+    dropped = False
+    for target, index in outputs:
+        if not isinstance(target, hou.Node):
+            target = node.parent().node(str(target)) or hou.node(str(target))
+        if target is not None and target.input(index) is None and node.outputNames():
+            target.setInput(index, node, 0)
+            dropped = True
+    if dropped and node.userData("cycles_dormant_outputs") is not None:
+        node.destroyUserData("cycles_dormant_outputs")  # the wire is back; nothing to restore later

@@ -25,12 +25,14 @@ report["checks"].append("The staged shelf equals the entries generated from the 
 
 # Every option of every chosen dropdown has exactly one entry, and nothing else has one.
 expected = set()
-for kind, parameter in tab_options.OPTION_MENUS.items():
+for kind, row in tab_options.rows().items():
+    parameter = row["parameter"]
     node = live[kind]
     assert parameter in node["parameters"], (kind, parameter)
     assert not node["hidden"], kind
     expected.update(
-        (tab_options.operator_name(kind), parameter, token) for token in node["parameters"][parameter]["items"]
+        (tab_options.operator_name(kind), parameter, token)
+        for token, _ in tab_options.options(node["parameters"][parameter])
     )
 actual = [(entry["node_type"], entry["parameter"], entry["token"]) for entry in planned]
 assert len(actual) == len(set(actual)) and set(actual) == expected
@@ -38,6 +40,7 @@ labels = [entry["label"] for entry in planned]
 assert len(labels) == len(set(labels)), "Two Tab option entries read the same"
 assert len({entry["name"] for entry in planned}) == len(planned)
 report["entries"] = len(planned)
+report["labels"] = labels
 report["checks"].append("The table names only registered nodes and dropdowns; one entry per option; unique labels")
 
 # Each entry is a loaded tool bound to the same Tab-menu operator type as the plain node.
@@ -102,6 +105,8 @@ for entry in planned:
         node, links = run(tool, wire)
         assert node.type().name() == entry["node_type"]
         assert node.parm(entry["parameter"]).evalAsString() == entry["token"], (entry["name"], wire_name)
+        for name, value in entry["settings"].items():
+            assert node.parm(name).evalAsString() == value, (entry["name"], name)
         node.destroy()  # before the reference, which would otherwise be inserted after it
         reference, reference_links = run(plain, wire)
         assert links == reference_links, (entry["name"], wire_name, links, reference_links)
