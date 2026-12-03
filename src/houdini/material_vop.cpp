@@ -1075,6 +1075,20 @@ void parameters(Definition &definition) {
       if (socket.id == "closure")
         socket.label = "Shader";
   }
+  // Connector, dropdown and checkbox names as Blender shows them (material_vop_blender.h). Socket IDs
+  // and parameter names stay the engine's.
+  for (auto &socket : definition.shader.inputs) {
+    const auto &kind = definition.shader.engine_type;
+    if (const auto *menu = ch::blender_nodes::menu(kind, socket.id))
+      socket.label = menu->label;
+    else if (const auto *label = ch::blender_nodes::checkbox_label(kind, socket.id))
+      socket.label = label;
+    else if (const auto *label = ch::blender_nodes::label(kind, false, socket.id))
+      socket.label = label;
+  }
+  for (auto &socket : definition.shader.outputs)
+    if (const auto *label = ch::blender_nodes::label(definition.shader.engine_type, true, socket.id))
+      socket.label = label;
   if (sky) {
     // Authored order follows Blender's node, with the native orientation
     // control last. Keep socket IDs and the reflected engine catalogue.
@@ -1131,9 +1145,13 @@ void parameters(Definition &definition) {
       continue;
     }
     auto &parm = definition.storage.emplace_back();
-    parm.name = PRM_Name(
-        PRM_Name::COPY, UT_StringHolder(socket.id),
-        UT_StringHolder(ch::native_shader_short_label(definition.shader.engine_type, socket.id, socket.label)));
+    // Dropdowns and checkboxes carry Blender's title; inside panels other inputs may use a short name.
+    const bool titled = ch::blender_nodes::menu(definition.shader.engine_type, socket.id) ||
+                        ch::blender_nodes::checkbox_label(definition.shader.engine_type, socket.id);
+    parm.name = PRM_Name(PRM_Name::COPY, UT_StringHolder(socket.id),
+                         UT_StringHolder(titled ? socket.label
+                                                : ch::native_shader_short_label(definition.shader.engine_type,
+                                                                                socket.id, socket.label)));
     parm.help = definition.help;
     const auto &kind = definition.shader.engine_type;
     if (socket.id == "attribute" &&
@@ -1386,6 +1404,12 @@ void parameters(Definition &definition) {
       parm.conditional = std::make_unique<PRM_Conditional>("{ ramp_color_space != RGB }", PRM_CONDTYPE_HIDE);
       definition.templates.back().setConditionalBasePtr(parm.conditional.get());
     }
+    // Engine settings Blender's node does not show: Bump Use Object Space (set by the engine for bump from
+    // displacement) and Texture Coordinate Use Transform (Blender sets it with a reference object, which
+    // this adapter does not support). Hidden from the pane; saved values are kept and still used.
+    if ((kind == "bump" && socket.id == "use_object_space") ||
+        (kind == "texture_coordinate" && socket.id == "use_transform"))
+      definition.templates.back().setInvisible(true);
     if (kind == "ies_light" && socket.id == "ies")
       definition.templates.back().setInvisible(
           true); // Owned inline text is available through the graph API; native authoring uses File Name.
@@ -1633,10 +1657,23 @@ public:
         dynamic_labels_.push_back(std::to_string(dynamic_labels_.size()));
       return dynamic_labels_[index - 1].c_str();
     }
-    return index >= 0 && index < data_.inputs.size() ? data_.inputs[index].label.c_str() : "";
+    return index >= 0 && index < data_.inputs.size() ? connector_label(false, data_.inputs[index]) : "";
   }
   const char *outputLabel(OP_OutputIdx index) const override {
-    return index >= 0 && index < data_.outputs.size() ? data_.outputs[index].label.c_str() : "";
+    return index >= 0 && index < data_.outputs.size() ? connector_label(true, data_.outputs[index]) : "";
+  }
+  // Some of Blender's connector names follow a dropdown, for example Math Power: Base and Exponent.
+  const char *connector_label(bool output, const ch::ShaderSocketDefinition &socket) const {
+    if (const auto *labels = ch::blender_nodes::dynamic_labels(data_.shader.engine_type, output, socket.id))
+      for (const auto &entry : *labels) {
+        if (!getParmPtr(UT_StringRef(entry.parm)))
+          continue;
+        UT_String value;
+        const_cast<CyclesVop *>(this)->evalString(value, entry.parm, 0, CHgetEvalTime());
+        if (value == entry.token)
+          return entry.label;
+      }
+    return socket.label.c_str();
   }
   void opChanged(OP_EventType reason, void *data = nullptr) override {
     VOP_Node::opChanged(reason, data);

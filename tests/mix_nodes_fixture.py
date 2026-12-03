@@ -54,7 +54,7 @@ def check_layout(node, check_color=True):
     assert node.inputLabels()[node.inputIndex(factor)] == "Factor"
     if shader:
         assert node.inputNames() == ("fac", "closure1", "closure2")
-        assert node.inputLabels()[1:] == ("Shader 1", "Shader 2") and node.outputLabels() == ("Shader",)
+        assert node.inputLabels()[1:] == ("Shader", "Shader") and node.outputLabels() == ("Shader",)
         assert node.type().description() == "Cycles Mix Shader"
         for name in data:
             parm = node.parmTuple(name)

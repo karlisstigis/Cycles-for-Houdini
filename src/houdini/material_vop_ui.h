@@ -265,7 +265,6 @@ inline std::string native_shader_short_label(const std::string &kind, const std:
                                                        {"subsurface_scale", "Scale"},
                                                        {"subsurface_ior", "IOR"},
                                                        {"subsurface_anisotropy", "Anisotropy"},
-                                                       {"subsurface_method", "Method"},
                                                        {"distribution", "Distribution"},
                                                        {"specular_ior_level", "IOR Level"},
                                                        {"specular_tint", "Tint"},
