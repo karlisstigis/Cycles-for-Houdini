@@ -1024,7 +1024,8 @@ void parameters(Definition &definition) {
     // Blender exposes one Mix node. Its typed Cycles nodes are private
     // lowering targets, not separate choices in the native node menu.
     // Blender's authored defaults differ from standalone Cycles' backend
-    // defaults. This is the Color-menu entry of the single Mix node.
+    // defaults. A new Mix starts as Float, like Blender's Mix; the Tab
+    // menu's Mix Color entries (tab_options) start as Color.
     for (auto &socket : definition.shader.inputs) {
       if (socket.id == "a" || socket.id == "b")
         socket.authoring_default = std::array<float, 3>{.5f, .5f, .5f};
@@ -1035,7 +1036,7 @@ void parameters(Definition &definition) {
     data_type.id = "data_type";
     data_type.label = "Data Type";
     data_type.type = "enum";
-    data_type.authoring_default = std::string("color");
+    data_type.authoring_default = std::string("float");
     data_type.enum_values = {{"float", 0}, {"vector", 1}, {"color", 2}};
     auto factor_mode = data_type;
     factor_mode.id = "factor_mode";

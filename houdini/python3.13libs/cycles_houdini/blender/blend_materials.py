@@ -808,6 +808,9 @@ class _Builder:
             self.parameter(self.nodes[item["id"]], "data_type", _MIX_DATA_TYPES[data_type])
             self.parameter(self.nodes[item["id"]], "factor_mode", _MIX_FACTOR_MODES[factor_mode])
             applied.update(data_type="data_type", factor_mode="factor_mode")
+        if item["type"] == "ShaderNodeMixRGB":
+            # The legacy MixRGB mixes colors; a new native Mix starts as Float.
+            self.parameter(self.nodes[item["id"]], "data_type", "color")
         if "image" in item:
             self.image(item)
         if kind == "color_ramp":

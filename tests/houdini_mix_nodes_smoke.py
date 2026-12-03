@@ -38,13 +38,14 @@ for kind, stem in (("mix_closure", "mix_shader"), ("add_closure", "add_shader"),
     automatic = f.builder.createNode("cycles::" + kind + "::1")
     assert automatic.name().startswith(stem), automatic.name()
     if kind == "mix_color":
-        assert automatic.evalParm("data_type") == "color" and automatic.evalParm("fac") == 1
+        # A new Mix starts as Float, like Blender's Mix.
+        assert automatic.evalParm("data_type") == "float" and automatic.evalParm("fac") == 1
         assert automatic.parmTuple("a").eval() == automatic.parmTuple("b").eval() == (0.5, 0.5, 0.5)
         assert automatic.evalParm("a_float") == automatic.evalParm("b_float") == 0
         assert automatic.parmTuple("a_vector").eval() == automatic.parmTuple("b_vector").eval() == (0, 0, 0)
         assert automatic.parmTuple("fac_vector").eval() == (0.5, 0.5, 0.5)
         assert automatic.evalParm("use_clamp") == 1 and automatic.evalParm("use_clamp_result") == 0
-        checks.append(dict(name="New Mix uses Blender Color-menu authoring defaults"))
+        checks.append(dict(name="New Mix uses Blender's authoring defaults and starts as Float"))
     automatic.destroy()
 assert sum(t.description() == "Cycles Mix" for t in hou.vopNodeTypeCategory().nodeTypes().values()) == 1
 with ch.Session(

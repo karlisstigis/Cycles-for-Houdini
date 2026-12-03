@@ -87,6 +87,7 @@ with ch.Session(device=device, width=160, height=120, samples=32, collect_diagno
     mapped = render()
     assert np.allclose(center(mapped), (0.5, 0.5, 0.5), atol=1e-5), center(mapped)
     mixer = builder.createNode("cycles::mix_color::1", "native_color_mix")
+    mixer.parm("data_type").set("color")
     mixer.parm("fac").set(0.25)
     mixer.parmTuple("a").set((1, 0, 0))
     mixer.parmTuple("b").set((0, 0, 1))
