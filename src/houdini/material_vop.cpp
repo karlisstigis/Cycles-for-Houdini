@@ -1270,14 +1270,25 @@ void parameters(Definition &definition) {
         parm.string_default = "point";
         parm.defaults[0] = PRM_Default(0, parm.string_default.c_str(), CH_STRING_LITERAL);
       }
-      parm.menu_names.reserve(socket.enum_values.size() + 1);
-      if (sky && socket.id == "sky_type") {
-        for (const auto &[token, label] :
-             std::vector<std::pair<const char *, const char *>>{{"multiple_scattering", "Multiple Scattering"},
-                                                                {"single_scattering", "Single Scattering (Legacy)"},
-                                                                {"preetham", "Preetham (Legacy)"},
-                                                                {"hosek_wilkie", "Hosek / Wilkie (Legacy)"}})
-          parm.menu_names.emplace_back(PRM_Name::COPY, UT_StringHolder(token), UT_StringHolder(label));
+      parm.menu_names.reserve(2 * socket.enum_values.size() + 1);
+      const auto engine_token = [&](const char *token) {
+        return std::any_of(socket.enum_values.begin(), socket.enum_values.end(),
+                           [&](const auto &entry) { return entry.token == token; });
+      };
+      if (const auto *menu = ch::blender_nodes::menu(kind, socket.id)) {
+        // Blender's options, order, names and section breaks. The stored tokens stay the engine's, so
+        // saved scenes keep their choice. Engine options Blender does not offer follow.
+        for (const auto &option : menu->options) {
+          if (!engine_token(option.token))
+            continue;
+          if (option.section && !parm.menu_names.empty())
+            parm.menu_names.emplace_back().setAsSeparator();
+          parm.menu_names.emplace_back(PRM_Name::COPY, UT_StringHolder(option.token), UT_StringHolder(option.label));
+        }
+        for (const auto &entry : socket.enum_values)
+          if (std::none_of(menu->options.begin(), menu->options.end(),
+                           [&](const auto &option) { return entry.token == option.token; }))
+            parm.menu_names.emplace_back(PRM_Name::COPY, UT_StringHolder(entry.token), UT_StringHolder(entry.token));
       } else if (kind == "color_ramp" && socket.id == "ramp_hue_interpolation") {
         for (const auto &[token, label] : std::vector<std::pair<const char *, const char *>>{
                  {"NEAR", "Near"}, {"FAR", "Far"}, {"CW", "Clockwise"}, {"CCW", "Counter-Clockwise"}})
