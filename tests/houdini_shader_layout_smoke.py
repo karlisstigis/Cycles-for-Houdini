@@ -184,6 +184,25 @@ with ch.Session(
     render(None, "Stepped exposes its retained Steps input and diagnostic", True)
     f.texture.parm("filename").set(f.image((0.5, 0.25, 0.125, 4)))
     render((0.25,) * 3, "Repairing Steps restores the stepped remap")
+    # One Map Range for floats and vectors, as in Blender: Data Type Vector renders the vector engine node
+    # through the same ports, with the vector values of its own parameters.
+    vector_range = f.builder.createNode("cycles::map_range::1", "vector_range")
+    vector_range.setParms(dict(data_type="vector", range_type="linear"))
+    vector_range.parmTuple("to_max_vector").set((2, 3, 4))
+    vector_range.setNamedInput("value", f.color, "color")
+    value_index = vector_range.inputIndex("value")
+    assert vector_range.inputDataTypes()[value_index] == "vector" and vector_range.outputDataTypes() == ("vector",)
+    assert vector_range.inputLabels()[value_index] == "Vector" and vector_range.outputLabels() == ("Vector",)
+    vector_range.updateParmStates()
+    assert vector_range.parm("value").isHidden() and not vector_range.parmTuple("to_max_vector").isHidden()
+    f.output.setNamedInput("surface", vector_range, "result")
+    graph = render((0.4, 1.2, 3.2), "Map Range with Data Type Vector")
+    lowered = next(n for n in graph["nodes"] if n["definition"] == "cycles/vector_map_range/1")
+    assert tuple(lowered["parameters"]["to_max"]) == (2, 3, 4) and lowered["parameters"]["use_clamp"] is True
+    assert any(link["to"] == dict(node=lowered["id"], socket="vector") for link in graph["links"])
+    assert hou.nodeType(hou.vopNodeTypeCategory(), "cycles::vector_map_range::1").hidden()
+    vector_range.destroy()
+    f.output.setNamedInput("surface", remap, "result")
     # Inactive texture coordinate dependencies must not cause UV recovery or
     # invoke a deleted image from a dimension the node does not use.
     noise = f.builder.createNode("cycles::noise_texture::1", "dimension_noise")

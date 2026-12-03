@@ -1,7 +1,6 @@
 {
  "scope": "Differences from Blender that are known and not yet fixed (keys of the report of tests/houdini_shader_node_parity_smoke.py). The test fails on any difference not listed here and on a listed one that is gone, so the list can only shrink.",
  "pending": [
-  "ShaderNodeMapRange menu_missing data_type",
   "ShaderNodeMix menu_default data_type",
   "ShaderNodeTexVoronoi outputs",
   "ShaderNodeVectorMath outputs"

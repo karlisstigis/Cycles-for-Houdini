@@ -315,6 +315,28 @@ def _material_graph(builder, at_time=None, *, evaluation=None, output_scope=None
                 definition = dict(
                     definition, inputs=[dict(s, parm_id=aliases.get(s["id"], s["id"])) for s in definition["inputs"]]
                 )
+            if node.type().name() == "cycles::map_range::1":
+                # One Map Range node, as in Blender: Data Type selects the float or the vector engine node.
+                # The ports keep their names; vector values have their own parameters.
+                data_type = str(scalar(node.parm("data_type")))
+                if data_type not in ("float", "vector"):
+                    raise ValueError("Unsupported Map Range data type: " + node.path())
+                if data_type == "vector":
+                    hosts = {"vector": "value", "use_clamp": "clamp"}
+                    parms = {"vector": "value_vector", "use_clamp": "clamp", "range_type": "range_type"}
+                    definition = _engine_definitions()["cycles::vector_map_range::1"]
+                    definition = dict(
+                        definition,
+                        inputs=[
+                            dict(
+                                s,
+                                host_id=hosts.get(s["id"], s["id"]),
+                                parm_id=parms.get(s["id"], s["id"] + "_vector"),
+                            )
+                            for s in definition["inputs"]
+                        ],
+                        outputs=[dict(s, host_id="result") for s in definition["outputs"]],
+                    )
             selected_definitions[node] = definition
         return selected_definitions[node]
 
@@ -579,7 +601,7 @@ def _material_graph(builder, at_time=None, *, evaluation=None, output_scope=None
                 return override_outputs[portal]
             type = canonical(
                 definition_for(source)["outputs"][index]["type"]
-                if source.type().name() == "cycles::mix_color::1"
+                if source.type().name() in ("cycles::mix_color::1", "cycles::map_range::1")
                 else source.outputDataTypes()[index]
             )
             key = ids[source] + "/override/" + source.outputNames()[index]
@@ -632,8 +654,12 @@ def _material_graph(builder, at_time=None, *, evaluation=None, output_scope=None
                 parameters={"value": float(now if name == "seconds" else hou.timeToFrame(now))},
             )
             return dict(node=key, socket="value"), "float"
-        socket = next(socket for socket in definition_for(source)["outputs"] if socket["id"] == names[index])
-        return dict(node=ids[source], socket=names[index]), canonical(socket["type"])
+        socket = next(
+            socket
+            for socket in definition_for(source)["outputs"]
+            if socket.get("host_id", socket["id"]) == names[index]
+        )
+        return dict(node=ids[source], socket=socket["id"]), canonical(socket["type"])
 
     for node in sorted(shaders, key=lambda item: ids[item]):
         if node not in executing:

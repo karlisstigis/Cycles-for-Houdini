@@ -1066,6 +1066,37 @@ void parameters(Definition &definition) {
       definition.shader.inputs.push_back(std::move(socket));
     }
   }
+  if (definition.shader.engine_type == "map_range") {
+    // Blender's Map Range is one node for floats and vectors. Data Type selects the float or the
+    // vector engine node when the graph is captured (materials.material_graph), as Mix selects its
+    // typed nodes. The ports keep their names and take the selected type; each vector value has
+    // its own parameter beside the float one. The separate vector node type stays for saved scenes.
+    ch::ShaderSocketDefinition data_type;
+    data_type.id = "data_type";
+    data_type.label = "Data Type";
+    data_type.type = "enum";
+    data_type.authoring_default = std::string("float");
+    data_type.enum_values = {{"float", 0}, {"vector", 1}};
+    std::vector<ch::ShaderSocketDefinition> vector_inputs;
+    for (const auto &shader : ch::shader_definitions())
+      if (shader.engine_type == "vector_map_range")
+        vector_inputs = shader.inputs;
+    auto &inputs = definition.shader.inputs;
+    for (const char *id : {"value", "from_min", "from_max", "to_min", "to_max", "steps"}) {
+      const auto source = std::find_if(vector_inputs.begin(), vector_inputs.end(), [&](const auto &socket) {
+        return socket.id == (std::string(id) == "value" ? "vector" : id);
+      });
+      const auto twin = std::find_if(inputs.begin(), inputs.end(), [&](const auto &socket) { return socket.id == id; });
+      if (source == vector_inputs.end() || twin == inputs.end())
+        throw std::logic_error(std::string("Map Range vector input missing: ") + id);
+      auto socket = *source;
+      socket.id = std::string(id) + "_vector";
+      socket.label = std::string(id) == "value" ? "Vector" : twin->label;
+      socket.linkable = false; // The float node's port carries vector links too.
+      inputs.insert(twin + 1, socket);
+    }
+    inputs.insert(inputs.begin(), data_type);
+  }
   blender_defaults(definition);
   if (mix || shader_combine) {
     // Artist-facing labels do not replace the engine's versioned socket IDs.
@@ -1693,7 +1724,7 @@ public:
          reason == OP_INPUT_REWIRED) &&
         !refreshing_) {
       refresh_inputs();
-      if (data_.shader.engine_type == "mix_color")
+      if (data_.shader.engine_type == "mix_color" || data_.shader.engine_type == "map_range")
         dirtyCachedOutputData();
       setVisibleConnectorsDirty();
     }
@@ -1790,7 +1821,9 @@ protected:
       type_info(info, id == "fac"       ? (kind == "vector" && mode == "non_uniform" ? "vector" : "float")
                       : kind == "float" ? "float"
                                         : "vector");
-    } else
+    } else if (map_range_vector() && index >= 0 && index < data_.inputs.size() && data_.inputs[index].id != "clamp")
+      type_info(info, "vector");
+    else
       type_info(info, index >= 0 && index < data_.inputs.size() ? data_.inputs[index].type : "");
   }
   void getAllowedInputTypeInfosSubclass(unsigned index, VOP_VopTypeInfoArray &infos) override {
@@ -1815,12 +1848,21 @@ protected:
       UT_String kind;
       evalString(kind, "data_type", 0, CHgetEvalTime());
       type_info(info, kind == "float" ? "float" : "vector");
-    } else
+    } else if (map_range_vector() && index == 0)
+      type_info(info, "vector");
+    else
       type_info(info, index >= 0 && index < data_.outputs.size() ? data_.outputs[index].type : "");
   }
 
 private:
   bool index_switch() const { return data_.shader.engine_type.starts_with("index_switch_"); }
+  bool map_range_vector() const {
+    if (data_.shader.engine_type != "map_range")
+      return false;
+    UT_String kind;
+    const_cast<CyclesVop *>(this)->evalString(kind, "data_type", 0, CHgetEvalTime());
+    return kind == "vector";
+  }
   bool connector_visible(int index) {
     const auto &id = data_.inputs[index].id;
     return ch::native_shader_input_active(*this, id, CHgetEvalTime());
@@ -1853,6 +1895,10 @@ private:
         for (const auto &name : parms)
           changed |= enableParm(name.c_str(), !isConnected(getInputFromName(UT_String(port.c_str())), false));
     }
+    if (data_.shader.engine_type == "map_range")
+      for (const char *port : {"value", "from_min", "from_max", "to_min", "to_max", "steps"})
+        changed |=
+            enableParm((std::string(port) + "_vector").c_str(), !isConnected(getInputFromName(UT_String(port)), false));
     for (int i = 0; i < data_.inputs.size(); ++i) {
       const auto &socket = data_.inputs[i];
       if (data_.input_group_labels.contains(socket.id))
@@ -2052,7 +2098,7 @@ bool native_shader_input_active(VOP_Node &node, const std::string &socket, doubl
     return *active;
   if (op->definition.shader.engine_type == "mix_color" && (socket == "a" || socket == "b" || socket == "fac"))
     return true;
-  return shader_ui_active(native_shader_hidden(op->definition.shader.engine_type, socket),
+  return shader_ui_active(native_shader_port_hidden(op->definition.shader.engine_type, socket),
                           [&](const std::string &name) { return ui_value(node, name, time); });
 }
 std::map<std::string, bool> native_shader_input_activity(VOP_Node &node, double time,
@@ -2061,14 +2107,15 @@ std::map<std::string, bool> native_shader_input_activity(VOP_Node &node, double 
   const auto *op = dynamic_cast<CyclesOperator *>(node.getOperator());
   if (op)
     for (const auto &input : op->definition.shader.inputs)
-      result.emplace(input.id, (op->definition.shader.engine_type == "mix_color" &&
-                                (input.id == "a" || input.id == "b" || input.id == "fac")) ||
-                                   shader_ui_active(native_shader_hidden(op->definition.shader.engine_type, input.id),
-                                                    [&](const std::string &name) {
-                                                      if (const auto found = values.find(name); found != values.end())
-                                                        return found->second;
-                                                      return ui_value(node, name, time);
-                                                    }));
+      result.emplace(input.id,
+                     (op->definition.shader.engine_type == "mix_color" &&
+                      (input.id == "a" || input.id == "b" || input.id == "fac")) ||
+                         shader_ui_active(native_shader_port_hidden(op->definition.shader.engine_type, input.id),
+                                          [&](const std::string &name) {
+                                            if (const auto found = values.find(name); found != values.end())
+                                              return found->second;
+                                            return ui_value(node, name, time);
+                                          }));
   if (op) {
     const auto &kind = op->definition.shader.engine_type;
     if (kind.starts_with("switch_"))
@@ -2248,6 +2295,9 @@ void newVopOperator(OP_OperatorTable *table) {
       table->setOpFirstName(data->operator_name.c_str(), "add_shader");
     else if (data->shader.engine_type == "mix_color")
       table->setOpFirstName(data->operator_name.c_str(), "mix");
+    else if (data->shader.engine_type == "vector_map_range")
+      // Map Range has a Data Type now; the separate vector node only loads saved scenes.
+      table->addOpHidden(data->operator_name.c_str());
     definitions().push_back(std::move(data));
   }
   auto output = std::make_unique<Definition>();

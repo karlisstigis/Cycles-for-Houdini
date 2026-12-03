@@ -275,6 +275,16 @@ COMMON = {
 
 SPECIFIC = {
     (
+        "map_range",
+        "data_type",
+    ): "Float remaps one value; Vector remaps X, Y and Z separately. The ports keep their connections and take the selected type; each type has its own values.",
+    ("map_range", "value_vector"): "Vector to remap when Data Type is Vector. Each component is remapped on its own.",
+    ("map_range", "from_min_vector"): "Per-component input value corresponding to the start of the destination range.",
+    ("map_range", "from_max_vector"): "Per-component input value corresponding to the end of the destination range.",
+    ("map_range", "to_min_vector"): "Per-component output value at From Min.",
+    ("map_range", "to_max_vector"): "Per-component output value at From Max.",
+    ("map_range", "steps_vector"): "Per-component number of discrete intervals used by Stepped interpolation.",
+    (
         "color",
         "value",
     ): "Constant scene-linear RGB output. HDR and negative component values are preserved; a display transform changes only the preview.",

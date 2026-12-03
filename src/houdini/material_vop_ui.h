@@ -63,10 +63,23 @@ inline ShaderUiHidden native_shader_hidden(const std::string &kind, const std::s
       return ui_unless("math_type", {"faceforward", "multiply_add", "wrap"});
     if (socket == "scale")
       return ui_unless("math_type", {"scale", "refract"});
-  } else if (kind == "map_range" || kind == "vector_map_range") {
+  } else if (kind == "map_range") {
+    // Parameters of the selected Data Type (the ports themselves: native_shader_port_hidden).
+    if (socket == "value" || socket == "from_min" || socket == "from_max" || socket == "to_min" || socket == "to_max")
+      return ui_unless("data_type", {"float"});
+    if (socket == "value_vector" || socket == "from_min_vector" || socket == "from_max_vector" ||
+        socket == "to_min_vector" || socket == "to_max_vector")
+      return ui_unless("data_type", {"vector"});
+    if (socket == "steps")
+      return {{{"range_type", "stepped", false}}, {{"data_type", "float", false}}};
+    if (socket == "steps_vector")
+      return {{{"range_type", "stepped", false}}, {{"data_type", "vector", false}}};
+    if (socket == "clamp")
+      return ui_when("range_type", {"smoothstep", "smootherstep"});
+  } else if (kind == "vector_map_range") {
     if (socket == "steps")
       return ui_unless("range_type", {"stepped"});
-    if (socket == "clamp" || socket == "use_clamp")
+    if (socket == "use_clamp")
       return ui_when("range_type", {"smoothstep", "smootherstep"});
   } else if (kind == "noise_texture" || kind == "voronoi_texture" || kind == "white_noise_texture") {
     if (socket == "vector")
@@ -164,6 +177,16 @@ inline ShaderUiHidden native_shader_hidden(const std::string &kind, const std::s
       return ui_unless("phase", {"Mie"});
   }
   return {};
+}
+// When a port is in use. Mostly the same as its parameter; Map Range's ports serve both data types.
+inline ShaderUiHidden native_shader_port_hidden(const std::string &kind, const std::string &socket) {
+  if (kind == "map_range") {
+    if (socket == "value" || socket == "from_min" || socket == "from_max" || socket == "to_min" || socket == "to_max")
+      return {};
+    if (socket == "steps")
+      return ui_unless("range_type", {"stepped"});
+  }
+  return native_shader_hidden(kind, socket);
 }
 inline bool shader_ui_active(const ShaderUiHidden &hidden,
                              const std::function<std::string(const std::string &)> &value) {
