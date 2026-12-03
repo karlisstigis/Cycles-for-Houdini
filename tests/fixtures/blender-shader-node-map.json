@@ -1,0 +1,1688 @@
+{
+ "scope": "How each Blender shader node in tests/fixtures/blender-shader-nodes.json corresponds to a native Houdini node: sockets (Blender identifier -> Houdini input or output name; null = not represented), dropdowns and checkboxes (Blender property -> Houdini parameter), option tokens where the Houdini token is not the lower-case Blender identifier, and the short list of deliberate differences, each with its reason.",
+ "nodes": {
+  "ShaderNodeAddShader": {
+   "houdini": "add_closure",
+   "inputs": {
+    "Shader": "closure1",
+    "Shader_001": "closure2"
+   },
+   "outputs": {
+    "Shader": "closure"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeAmbientOcclusion": {
+   "houdini": "ambient_occlusion",
+   "inputs": {
+    "Color": "color",
+    "Distance": "distance",
+    "Normal": "normal"
+   },
+   "outputs": {
+    "Color": "color",
+    "AO": "ao"
+   },
+   "enums": {},
+   "bools": {
+    "inside": "inside",
+    "only_local": "only_local"
+   }
+  },
+  "ShaderNodeAttribute": {
+   "houdini": "attribute",
+   "inputs": {
+    "LightIndex": null
+   },
+   "outputs": {
+    "Color": "color",
+    "Vector": "vector",
+    "Fac": "fac",
+    "Alpha": "alpha"
+   },
+   "enums": {
+    "attribute_type": null
+   },
+   "bools": {},
+   "allow": {
+    "missing_menus": {
+     "attribute_type": "Houdini attributes are read by name; object and instancer values come from the geometry adapters."
+    },
+    "extra_inputs": {
+     "missing": "Project addition: value used where the attribute is missing.",
+     "missing_alpha": "Project addition: alpha used where the attribute is missing."
+    },
+    "extra_menus": {
+     "attribute": "Suggested attribute names; any name can be typed."
+    }
+   }
+  },
+  "ShaderNodeBackground": {
+   "houdini": "background_shader",
+   "builder": "world",
+   "inputs": {
+    "Color": "color",
+    "Strength": "strength",
+    "Weight": null
+   },
+   "outputs": {
+    "Background": "background"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeBevel": {
+   "houdini": "bevel",
+   "inputs": {
+    "Radius": "radius",
+    "Normal": "normal"
+   },
+   "outputs": {
+    "Normal": "bevel"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeBlackbody": {
+   "houdini": "blackbody",
+   "inputs": {
+    "Temperature": "temperature"
+   },
+   "outputs": {
+    "Color": "color"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeBrightContrast": {
+   "houdini": "brightness_contrast",
+   "inputs": {
+    "Color": "color",
+    "Bright": "bright",
+    "Contrast": "contrast"
+   },
+   "outputs": {
+    "Color": "color"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeBsdfAnisotropic": {
+   "houdini": "glossy_bsdf",
+   "inputs": {
+    "Color": "color",
+    "Roughness": "roughness",
+    "Anisotropy": "anisotropy",
+    "Rotation": "rotation",
+    "Normal": "normal",
+    "Tangent": "tangent",
+    "Weight": null
+   },
+   "outputs": {
+    "BSDF": "BSDF"
+   },
+   "enums": {
+    "distribution": "distribution"
+   },
+   "bools": {}
+  },
+  "ShaderNodeBsdfDiffuse": {
+   "houdini": "diffuse_bsdf",
+   "inputs": {
+    "Color": "color",
+    "Roughness": "roughness",
+    "Normal": "normal",
+    "Weight": null
+   },
+   "outputs": {
+    "BSDF": "BSDF"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeBsdfGlass": {
+   "houdini": "glass_bsdf",
+   "inputs": {
+    "Color": "color",
+    "Roughness": "roughness",
+    "Anisotropy": "anisotropy",
+    "Rotation": "rotation",
+    "IOR": "IOR",
+    "Normal": "normal",
+    "Tangent": "tangent",
+    "Weight": null,
+    "Thin Film Thickness": "thin_film_thickness",
+    "Thin Film IOR": "thin_film_ior"
+   },
+   "outputs": {
+    "BSDF": "BSDF"
+   },
+   "enums": {
+    "distribution": "distribution"
+   },
+   "bools": {}
+  },
+  "ShaderNodeBsdfHair": {
+   "houdini": "hair_bsdf",
+   "inputs": {
+    "Color": "color",
+    "Offset": "offset",
+    "RoughnessU": "roughness_u",
+    "RoughnessV": "roughness_v",
+    "Tangent": "tangent",
+    "Weight": null
+   },
+   "outputs": {
+    "BSDF": "BSDF"
+   },
+   "enums": {
+    "component": "component"
+   },
+   "bools": {}
+  },
+  "ShaderNodeBsdfHairPrincipled": {
+   "houdini": "principled_hair_bsdf",
+   "inputs": {
+    "Color": "color",
+    "Melanin": "melanin",
+    "Melanin Redness": "melanin_redness",
+    "Tint": "tint",
+    "Absorption Coefficient": "absorption_coefficient",
+    "Aspect Ratio": "aspect_ratio",
+    "Roughness": "roughness",
+    "Radial Roughness": "radial_roughness",
+    "Coat": "coat",
+    "IOR": "ior",
+    "Offset": "offset",
+    "Random Color": "random_color",
+    "Random Roughness": "random_roughness",
+    "Random": "random",
+    "Weight": null,
+    "R lobe": "R",
+    "TT lobe": "TT",
+    "TRT lobe": "TRT"
+   },
+   "outputs": {
+    "BSDF": "BSDF"
+   },
+   "enums": {
+    "model": "model",
+    "parametrization": "parametrization"
+   },
+   "bools": {},
+   "tokens": {
+    "model": {
+     "CHIANG": "Chiang",
+     "HUANG": "Huang"
+    },
+    "parametrization": {
+     "ABSORPTION": "Absorption coefficient",
+     "MELANIN": "Melanin concentration",
+     "COLOR": "Direct coloring"
+    }
+   }
+  },
+  "ShaderNodeBsdfMetallic": {
+   "houdini": "metallic_bsdf",
+   "inputs": {
+    "Base Color": "color",
+    "Edge Tint": "edge_tint",
+    "IOR": "ior",
+    "Extinction": "k",
+    "Roughness": "roughness",
+    "Anisotropy": "anisotropy",
+    "Rotation": "rotation",
+    "Normal": "normal",
+    "Tangent": "tangent",
+    "Weight": null,
+    "Thin Film Thickness": "thin_film_thickness",
+    "Thin Film IOR": "thin_film_ior"
+   },
+   "outputs": {
+    "BSDF": "BSDF"
+   },
+   "enums": {
+    "distribution": "distribution",
+    "fresnel_type": "fresnel_type"
+   },
+   "bools": {}
+  },
+  "ShaderNodeBsdfPrincipled": {
+   "houdini": "principled_bsdf",
+   "inputs": {
+    "Base Color": "base_color",
+    "Metallic": "metallic",
+    "Roughness": "roughness",
+    "IOR": "ior",
+    "Alpha": "alpha",
+    "Thin Wall": "thin_wall",
+    "Normal": "normal",
+    "Weight": null,
+    "Diffuse Roughness": "diffuse_roughness",
+    "Subsurface Weight": "subsurface_weight",
+    "Subsurface Radius": "subsurface_radius",
+    "Subsurface Scale": "subsurface_scale",
+    "Subsurface IOR": "subsurface_ior",
+    "Subsurface Anisotropy": "subsurface_anisotropy",
+    "Specular IOR Level": "specular_ior_level",
+    "Specular Tint": "specular_tint",
+    "Anisotropic": "anisotropic",
+    "Anisotropic Rotation": "anisotropic_rotation",
+    "Tangent": "tangent",
+    "Transmission Weight": "transmission_weight",
+    "Transmission Dispersion Scale": "transmission_dispersion_scale",
+    "Transmission Dispersion Abbe Number": "transmission_dispersion_abbe_number",
+    "Coat Weight": "coat_weight",
+    "Coat Roughness": "coat_roughness",
+    "Coat IOR": "coat_ior",
+    "Coat Tint": "coat_tint",
+    "Coat Normal": "coat_normal",
+    "Sheen Weight": "sheen_weight",
+    "Sheen Roughness": "sheen_roughness",
+    "Sheen Tint": "sheen_tint",
+    "Emission Color": "emission_color",
+    "Emission Strength": "emission_strength",
+    "Thin Film Thickness": "thin_film_thickness",
+    "Thin Film IOR": "thin_film_ior"
+   },
+   "outputs": {
+    "BSDF": "BSDF"
+   },
+   "enums": {
+    "distribution": "distribution",
+    "subsurface_method": "subsurface_method"
+   },
+   "bools": {}
+  },
+  "ShaderNodeBsdfRayPortal": {
+   "houdini": "ray_portal_bsdf",
+   "inputs": {
+    "Color": "color",
+    "Position": "position",
+    "Direction": "direction",
+    "Weight": null
+   },
+   "outputs": {
+    "BSDF": "BSDF"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeBsdfRefraction": {
+   "houdini": "refraction_bsdf",
+   "inputs": {
+    "Color": "color",
+    "Roughness": "roughness",
+    "IOR": "IOR",
+    "Normal": "normal",
+    "Weight": null
+   },
+   "outputs": {
+    "BSDF": "BSDF"
+   },
+   "enums": {
+    "distribution": "distribution"
+   },
+   "bools": {}
+  },
+  "ShaderNodeBsdfSheen": {
+   "houdini": "sheen_bsdf",
+   "inputs": {
+    "Color": "color",
+    "Roughness": "roughness",
+    "Normal": "normal",
+    "Weight": null
+   },
+   "outputs": {
+    "BSDF": "BSDF"
+   },
+   "enums": {
+    "distribution": "distribution"
+   },
+   "bools": {}
+  },
+  "ShaderNodeBsdfToon": {
+   "houdini": "toon_bsdf",
+   "inputs": {
+    "Color": "color",
+    "Size": "size",
+    "Smooth": "smooth",
+    "Normal": "normal",
+    "Weight": null
+   },
+   "outputs": {
+    "BSDF": "BSDF"
+   },
+   "enums": {
+    "component": "component"
+   },
+   "bools": {}
+  },
+  "ShaderNodeBsdfTranslucent": {
+   "houdini": "translucent_bsdf",
+   "inputs": {
+    "Color": "color",
+    "Normal": "normal",
+    "Weight": null
+   },
+   "outputs": {
+    "BSDF": "BSDF"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeBsdfTransparent": {
+   "houdini": "transparent_bsdf",
+   "inputs": {
+    "Color": "color",
+    "Weight": null
+   },
+   "outputs": {
+    "BSDF": "BSDF"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeBump": {
+   "houdini": "bump",
+   "inputs": {
+    "Strength": "strength",
+    "Distance": "distance",
+    "Filter Width": "filter_width",
+    "Height": "height",
+    "Normal": "normal"
+   },
+   "outputs": {
+    "Normal": "normal"
+   },
+   "enums": {},
+   "bools": {
+    "invert": "invert"
+   }
+  },
+  "ShaderNodeCameraData": {
+   "houdini": "camera_info",
+   "inputs": {},
+   "outputs": {
+    "View Vector": "view_vector",
+    "View Z Depth": "view_z_depth",
+    "View Distance": "view_distance"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeClamp": {
+   "houdini": "clamp",
+   "inputs": {
+    "Value": "value",
+    "Min": "min",
+    "Max": "max"
+   },
+   "outputs": {
+    "Result": "result"
+   },
+   "enums": {
+    "clamp_type": "clamp_type"
+   },
+   "bools": {}
+  },
+  "ShaderNodeCombineColor": {
+   "houdini": "combine_color",
+   "inputs": {
+    "Red": "r",
+    "Green": "g",
+    "Blue": "b"
+   },
+   "outputs": {
+    "Color": "color"
+   },
+   "enums": {
+    "mode": "color_type"
+   },
+   "bools": {}
+  },
+  "ShaderNodeCombineXYZ": {
+   "houdini": "combine_xyz",
+   "inputs": {
+    "X": "x",
+    "Y": "y",
+    "Z": "z"
+   },
+   "outputs": {
+    "Vector": "vector"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeDisplacement": {
+   "houdini": "displacement",
+   "inputs": {
+    "Height": "height",
+    "Midlevel": "midlevel",
+    "Scale": "scale",
+    "Normal": "normal"
+   },
+   "outputs": {
+    "Displacement": "displacement"
+   },
+   "enums": {
+    "space": "space"
+   },
+   "bools": {}
+  },
+  "ShaderNodeEmission": {
+   "houdini": "emission",
+   "inputs": {
+    "Color": "color",
+    "Strength": "strength",
+    "Weight": null
+   },
+   "outputs": {
+    "Emission": "emission"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeFloatCurve": {
+   "houdini": "float_curve",
+   "inputs": {
+    "Factor": "fac",
+    "Value": "value"
+   },
+   "outputs": {
+    "Value": "value"
+   },
+   "enums": {},
+   "bools": {},
+   "allow": {
+    "extra_menus": {
+     "curve_extension": "Blender keeps it in the curve widget, not as a node dropdown."
+    }
+   }
+  },
+  "ShaderNodeFresnel": {
+   "houdini": "fresnel",
+   "inputs": {
+    "IOR": "IOR",
+    "Normal": "normal"
+   },
+   "outputs": {
+    "Fac": "fac"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeGamma": {
+   "houdini": "gamma",
+   "inputs": {
+    "Color": "color",
+    "Gamma": "gamma"
+   },
+   "outputs": {
+    "Color": "color"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeHairInfo": {
+   "houdini": "hair_info",
+   "inputs": {},
+   "outputs": {
+    "Is Strand": "is_strand",
+    "Intercept": "intercept",
+    "Length": "size",
+    "Thickness": "thickness",
+    "Tangent Normal": "tangent_normal",
+    "Random": "index"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeHoldout": {
+   "houdini": "holdout",
+   "inputs": {
+    "Weight": null
+   },
+   "outputs": {
+    "Holdout": "holdout"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeHueSaturation": {
+   "houdini": "hsv",
+   "inputs": {
+    "Hue": "hue",
+    "Saturation": "saturation",
+    "Value": "value",
+    "Fac": "fac",
+    "Color": "color"
+   },
+   "outputs": {
+    "Color": "color"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeInvert": {
+   "houdini": "invert",
+   "inputs": {
+    "Fac": "fac",
+    "Color": "color"
+   },
+   "outputs": {
+    "Color": "color"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeLayerWeight": {
+   "houdini": "layer_weight",
+   "inputs": {
+    "Blend": "blend",
+    "Normal": "normal"
+   },
+   "outputs": {
+    "Fresnel": "fresnel",
+    "Facing": "facing"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeLightFalloff": {
+   "houdini": "light_falloff",
+   "inputs": {
+    "Strength": "strength",
+    "Smooth": "smooth"
+   },
+   "outputs": {
+    "Quadratic": "quadratic",
+    "Linear": "linear",
+    "Constant": "constant"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeLightPath": {
+   "houdini": "light_path",
+   "inputs": {},
+   "outputs": {
+    "Is Camera Ray": "is_camera_ray",
+    "Is Shadow Ray": "is_shadow_ray",
+    "Is Diffuse Ray": "is_diffuse_ray",
+    "Is Glossy Ray": "is_glossy_ray",
+    "Is Singular Ray": "is_singular_ray",
+    "Is Reflection Ray": "is_reflection_ray",
+    "Is Transmission Ray": "is_transmission_ray",
+    "Is Volume Scatter Ray": "is_volume_scatter_ray",
+    "Ray Length": "ray_length",
+    "Ray Depth": "ray_depth",
+    "Diffuse Depth": "diffuse_depth",
+    "Glossy Depth": "glossy_depth",
+    "Transparent Depth": "transparent_depth",
+    "Transmission Depth": "transmission_depth",
+    "Portal Depth": "portal_depth"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeMapRange": {
+   "houdini": "map_range",
+   "inputs": {
+    "Value": "value",
+    "From Min": "from_min",
+    "From Max": "from_max",
+    "To Min": "to_min",
+    "To Max": "to_max",
+    "Steps": "steps",
+    "Vector": "value",
+    "From_Min_FLOAT3": "from_min",
+    "From_Max_FLOAT3": "from_max",
+    "To_Min_FLOAT3": "to_min",
+    "To_Max_FLOAT3": "to_max",
+    "Steps_FLOAT3": "steps"
+   },
+   "outputs": {
+    "Result": "result",
+    "Vector": "result"
+   },
+   "enums": {
+    "interpolation_type": "range_type",
+    "data_type": "data_type"
+   },
+   "bools": {
+    "clamp": "clamp"
+   },
+   "tokens": {
+    "data_type": {
+     "FLOAT": "float",
+     "FLOAT_VECTOR": "vector"
+    }
+   }
+  },
+  "ShaderNodeMapping": {
+   "houdini": "mapping",
+   "inputs": {
+    "Vector": "vector",
+    "Location": "location",
+    "Rotation": "rotation",
+    "Scale": "scale"
+   },
+   "outputs": {
+    "Vector": "vector"
+   },
+   "enums": {
+    "vector_type": "mapping_type"
+   },
+   "bools": {}
+  },
+  "ShaderNodeMath": {
+   "houdini": "math",
+   "inputs": {
+    "Value": "value1",
+    "Value_001": "value2",
+    "Value_002": "value3"
+   },
+   "outputs": {
+    "Value": "value"
+   },
+   "enums": {
+    "operation": "math_type"
+   },
+   "bools": {
+    "use_clamp": "use_clamp"
+   },
+   "tokens": {
+    "operation": {
+     "INVERSE_SQRT": "inversesqrt",
+     "SMOOTH_MIN": "smoothmin",
+     "SMOOTH_MAX": "smoothmax",
+     "FRACT": "fraction"
+    }
+   }
+  },
+  "ShaderNodeMix": {
+   "houdini": "mix_color",
+   "inputs": {
+    "Factor_Float": "fac",
+    "Factor_Vector": "fac",
+    "A_Float": "a",
+    "B_Float": "b",
+    "A_Vector": "a",
+    "B_Vector": "b",
+    "A_Color": "a",
+    "B_Color": "b",
+    "A_Rotation": "a",
+    "B_Rotation": "b"
+   },
+   "outputs": {
+    "Result_Float": "result",
+    "Result_Vector": "result",
+    "Result_Color": "result",
+    "Result_Rotation": "result"
+   },
+   "enums": {
+    "data_type": "data_type",
+    "factor_mode": "factor_mode",
+    "blend_type": "blend_type"
+   },
+   "bools": {
+    "clamp_factor": "use_clamp",
+    "clamp_result": "use_clamp_result"
+   },
+   "tokens": {
+    "data_type": {
+     "RGBA": "color",
+     "ROTATION": null
+    }
+   },
+   "allow": {
+    "missing_options": {
+     "data_type": {
+      "ROTATION": "Not a shader option: Blender uses it in geometry nodes only."
+     }
+    }
+   }
+  },
+  "ShaderNodeMixShader": {
+   "houdini": "mix_closure",
+   "inputs": {
+    "Fac": "fac",
+    "Shader": "closure1",
+    "Shader_001": "closure2"
+   },
+   "outputs": {
+    "Shader": "closure"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeNewGeometry": {
+   "houdini": "geometry",
+   "inputs": {},
+   "outputs": {
+    "Position": "position",
+    "Normal": "normal",
+    "Tangent": "tangent",
+    "True Normal": "true_normal",
+    "Incoming": "incoming",
+    "Parametric": "parametric",
+    "Backfacing": "backfacing",
+    "Pointiness": "pointiness",
+    "Random Per Island": "random_per_island"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeNormal": {
+   "houdini": "normal",
+   "inputs": {
+    "Normal": "normal"
+   },
+   "outputs": {
+    "Normal": "normal",
+    "Dot": "dot"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeNormalMap": {
+   "houdini": "normal_map",
+   "inputs": {
+    "Strength": "strength",
+    "Color": "color"
+   },
+   "outputs": {
+    "Normal": "normal"
+   },
+   "enums": {
+    "space": "space",
+    "convention": "convention",
+    "base": "base"
+   },
+   "bools": {}
+  },
+  "ShaderNodeObjectInfo": {
+   "houdini": "object_info",
+   "inputs": {},
+   "outputs": {
+    "Location": "location",
+    "Color": "color",
+    "Alpha": "alpha",
+    "Object Index": "object_index",
+    "Material Index": "material_index",
+    "Random": "random"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeOutputAOV": {
+   "houdini": "aov_output",
+   "inputs": {
+    "Color": "color",
+    "Value": "value"
+   },
+   "outputs": {},
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeOutputLight": {
+   "houdini": "light_output",
+   "builder": "light",
+   "inputs": {
+    "Surface": "surface"
+   },
+   "outputs": {},
+   "enums": {},
+   "bools": {},
+   "allow": {
+    "missing_menus": {
+     "target": "A builder has exactly one output, used by Cycles."
+    },
+    "missing_checkboxes": {
+     "is_active_output": "A builder has exactly one output."
+    }
+   }
+  },
+  "ShaderNodeOutputMaterial": {
+   "houdini": "surface_output",
+   "inputs": {
+    "Surface": "surface",
+    "Volume": "volume",
+    "Displacement": "displacement",
+    "Thickness": null
+   },
+   "outputs": {},
+   "enums": {
+    "target": null
+   },
+   "bools": {
+    "is_active_output": null
+   },
+   "allow": {
+    "missing_inputs": {
+     "Thickness": "Used by EEVEE only; Cycles does not read it."
+    },
+    "missing_menus": {
+     "target": "A builder has exactly one output, used by Cycles."
+    },
+    "missing_checkboxes": {
+     "is_active_output": "A builder has exactly one output."
+    }
+   }
+  },
+  "ShaderNodeOutputWorld": {
+   "houdini": "world_output",
+   "builder": "world",
+   "inputs": {
+    "Surface": "surface",
+    "Volume": "volume"
+   },
+   "outputs": {},
+   "enums": {},
+   "bools": {},
+   "allow": {
+    "missing_menus": {
+     "target": "A builder has exactly one output, used by Cycles."
+    },
+    "missing_checkboxes": {
+     "is_active_output": "A builder has exactly one output."
+    }
+   }
+  },
+  "ShaderNodePointInfo": {
+   "houdini": "point_info",
+   "inputs": {},
+   "outputs": {
+    "Position": "position",
+    "Radius": "radius",
+    "Random": "random"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeRGB": {
+   "houdini": "color",
+   "inputs": {},
+   "outputs": {
+    "Color": "color"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeRGBCurve": {
+   "houdini": "rgb_curves",
+   "inputs": {
+    "Fac": "fac",
+    "Color": "value"
+   },
+   "outputs": {
+    "Color": "value"
+   },
+   "enums": {},
+   "bools": {},
+   "allow": {
+    "extra_menus": {
+     "curve_extension": "Blender keeps it in the curve widget, not as a node dropdown."
+    }
+   }
+  },
+  "ShaderNodeRGBToBW": {
+   "houdini": "rgb_to_bw",
+   "inputs": {
+    "Color": "color"
+   },
+   "outputs": {
+    "Val": "val"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeRadialTiling": {
+   "houdini": "radial_tiling",
+   "inputs": {
+    "Vector": "vector",
+    "Sides": "r_gon_sides",
+    "Roundness": "r_gon_roundness"
+   },
+   "outputs": {
+    "Segment Coordinates": "segment_coordinates",
+    "Segment ID": "segment_id",
+    "Segment Width": "max_unit_parameter",
+    "Segment Rotation": "x_axis_A_angle_bisector"
+   },
+   "enums": {},
+   "bools": {
+    "normalize": "use_normalize"
+   }
+  },
+  "ShaderNodeRaycast": {
+   "houdini": "raycast",
+   "inputs": {
+    "Position": "position",
+    "Direction": "direction",
+    "Length": "length"
+   },
+   "outputs": {
+    "Is Hit": "is_hit",
+    "Self Hit": "is_self_hit",
+    "Hit Distance": "hit_distance",
+    "Hit Position": "hit_position",
+    "Hit Normal": "hit_normal"
+   },
+   "enums": {},
+   "bools": {
+    "only_local": "only_local"
+   }
+  },
+  "ShaderNodeSeparateColor": {
+   "houdini": "separate_color",
+   "inputs": {
+    "Color": "color"
+   },
+   "outputs": {
+    "Red": "r",
+    "Green": "g",
+    "Blue": "b"
+   },
+   "enums": {
+    "mode": "color_type"
+   },
+   "bools": {}
+  },
+  "ShaderNodeSeparateXYZ": {
+   "houdini": "separate_xyz",
+   "inputs": {
+    "Vector": "vector"
+   },
+   "outputs": {
+    "X": "x",
+    "Y": "y",
+    "Z": "z"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeSubsurfaceScattering": {
+   "houdini": "subsurface_scattering",
+   "inputs": {
+    "Color": "color",
+    "Scale": "scale",
+    "Radius": "radius",
+    "IOR": "subsurface_ior",
+    "Roughness": "subsurface_roughness",
+    "Anisotropy": "subsurface_anisotropy",
+    "Normal": "normal",
+    "Weight": null
+   },
+   "outputs": {
+    "BSSRDF": "BSSRDF"
+   },
+   "enums": {
+    "falloff": "method"
+   },
+   "bools": {}
+  },
+  "ShaderNodeTangent": {
+   "houdini": "tangent",
+   "inputs": {},
+   "outputs": {
+    "Tangent": "tangent"
+   },
+   "enums": {
+    "direction_type": "direction_type",
+    "axis": "axis"
+   },
+   "bools": {}
+  },
+  "ShaderNodeTexBrick": {
+   "houdini": "brick_texture",
+   "inputs": {
+    "Vector": "vector",
+    "Color1": "color1",
+    "Color2": "color2",
+    "Mortar": "mortar",
+    "Scale": "scale",
+    "Mortar Size": "mortar_size",
+    "Mortar Smooth": "mortar_smooth",
+    "Bias": "bias",
+    "Brick Width": "brick_width",
+    "Row Height": "row_height"
+   },
+   "outputs": {
+    "Color": "color",
+    "Fac": "fac"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeTexChecker": {
+   "houdini": "checker_texture",
+   "inputs": {
+    "Vector": "vector",
+    "Color1": "color1",
+    "Color2": "color2",
+    "Scale": "scale"
+   },
+   "outputs": {
+    "Color": "color",
+    "Fac": "fac"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeTexCoord": {
+   "houdini": "texture_coordinate",
+   "inputs": {},
+   "outputs": {
+    "Generated": "generated",
+    "Normal": "normal",
+    "UV": "UV",
+    "Object": "object",
+    "Camera": "camera",
+    "Window": "window",
+    "Reflection": "reflection"
+   },
+   "enums": {},
+   "bools": {
+    "from_instancer": "from_dupli"
+   }
+  },
+  "ShaderNodeTexEnvironment": {
+   "houdini": "environment_texture",
+   "inputs": {
+    "Vector": "vector"
+   },
+   "outputs": {
+    "Color": "color"
+   },
+   "enums": {
+    "projection": "projection",
+    "interpolation": "interpolation"
+   },
+   "bools": {},
+   "allow": {
+    "extra_inputs": {
+     "missing": "Project addition: color used where the image is missing.",
+     "missing_alpha": "Project addition: alpha used where the image is missing."
+    },
+    "extra_outputs": {
+     "alpha": "Project addition: the image alpha."
+    },
+    "extra_menus": {
+     "alpha_type": "Blender keeps alpha handling on the image datablock, not on the node."
+    },
+    "extra_checkboxes": {
+     "animated": "Houdini addition: marks the image as changing over time, for frame expressions in the file name (Blender keeps this on the image, not on the node)."
+    }
+   }
+  },
+  "ShaderNodeTexGabor": {
+   "houdini": "gabor_texture",
+   "inputs": {
+    "Vector": "vector",
+    "Scale": "scale",
+    "Frequency": "frequency",
+    "Anisotropy": "anisotropy",
+    "Orientation 2D": "orientation_2d",
+    "Orientation 3D": "orientation_3d"
+   },
+   "outputs": {
+    "Value": "value",
+    "Phase": "phase",
+    "Intensity": "intensity"
+   },
+   "enums": {
+    "gabor_type": "type"
+   },
+   "bools": {},
+   "tokens": {
+    "gabor_type": {
+     "2D": "2D",
+     "3D": "3D"
+    }
+   }
+  },
+  "ShaderNodeTexGradient": {
+   "houdini": "gradient_texture",
+   "inputs": {
+    "Vector": "vector"
+   },
+   "outputs": {
+    "Color": "color",
+    "Fac": "fac"
+   },
+   "enums": {
+    "gradient_type": "gradient_type"
+   },
+   "bools": {}
+  },
+  "ShaderNodeTexIES": {
+   "houdini": "ies_light",
+   "inputs": {
+    "Vector": "vector",
+    "Strength": "strength"
+   },
+   "outputs": {
+    "Fac": "fac"
+   },
+   "enums": {
+    "mode": null
+   },
+   "bools": {},
+   "allow": {
+    "missing_menus": {
+     "mode": "Houdini reads IES files; inline text is available through the graph interface only."
+    }
+   }
+  },
+  "ShaderNodeTexImage": {
+   "houdini": "image_texture",
+   "inputs": {
+    "Vector": "vector"
+   },
+   "outputs": {
+    "Color": "color",
+    "Alpha": "alpha"
+   },
+   "enums": {
+    "projection": "projection",
+    "interpolation": "interpolation",
+    "extension": "extension"
+   },
+   "bools": {},
+   "tokens": {
+    "extension": {
+     "REPEAT": "periodic",
+     "EXTEND": "clamp",
+     "CLIP": "black"
+    }
+   },
+   "allow": {
+    "extra_inputs": {
+     "missing": "Project addition: color used where the image is missing.",
+     "missing_alpha": "Project addition: alpha used where the image is missing."
+    },
+    "extra_menus": {
+     "alpha_type": "Blender keeps alpha handling on the image datablock, not on the node."
+    },
+    "extra_checkboxes": {
+     "animated": "Houdini addition: marks the image as changing over time, for frame expressions in the file name (Blender keeps this on the image, not on the node)."
+    }
+   }
+  },
+  "ShaderNodeTexMagic": {
+   "houdini": "magic_texture",
+   "inputs": {
+    "Vector": "vector",
+    "Scale": "scale",
+    "Distortion": "distortion"
+   },
+   "outputs": {
+    "Color": "color",
+    "Fac": "fac"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeTexNoise": {
+   "houdini": "noise_texture",
+   "inputs": {
+    "Vector": "vector",
+    "W": "w",
+    "Scale": "scale",
+    "Detail": "detail",
+    "Roughness": "roughness",
+    "Lacunarity": "lacunarity",
+    "Offset": "offset",
+    "Gain": "gain",
+    "Distortion": "distortion"
+   },
+   "outputs": {
+    "Fac": "fac",
+    "Color": "color"
+   },
+   "enums": {
+    "noise_dimensions": "dimensions",
+    "noise_type": "type"
+   },
+   "bools": {
+    "normalize": "use_normalize"
+   },
+   "tokens": {
+    "noise_type": {
+     "FBM": "fBM"
+    },
+    "noise_dimensions": {
+     "1D": "1D",
+     "2D": "2D",
+     "3D": "3D",
+     "4D": "4D"
+    }
+   }
+  },
+  "ShaderNodeTexSky": {
+   "houdini": "sky_texture",
+   "inputs": {
+    "Vector": "vector"
+   },
+   "outputs": {
+    "Color": "color"
+   },
+   "enums": {
+    "sky_type": "sky_type"
+   },
+   "bools": {
+    "sun_disc": "sun_disc"
+   }
+  },
+  "ShaderNodeTexVoronoi": {
+   "houdini": "voronoi_texture",
+   "inputs": {
+    "Vector": "vector",
+    "W": "w",
+    "Scale": "scale",
+    "Detail": "detail",
+    "Roughness": "roughness",
+    "Lacunarity": "lacunarity",
+    "Smoothness": "smoothness",
+    "Exponent": "exponent",
+    "Randomness": "randomness"
+   },
+   "outputs": {
+    "Distance": "distance",
+    "Color": "color",
+    "Position": "position",
+    "W": "w",
+    "Radius": "radius"
+   },
+   "enums": {
+    "voronoi_dimensions": "dimensions",
+    "distance": "metric",
+    "feature": "feature"
+   },
+   "bools": {
+    "normalize": "use_normalize"
+   },
+   "tokens": {
+    "voronoi_dimensions": {
+     "1D": "1D",
+     "2D": "2D",
+     "3D": "3D",
+     "4D": "4D"
+    }
+   }
+  },
+  "ShaderNodeTexWave": {
+   "houdini": "wave_texture",
+   "inputs": {
+    "Vector": "vector",
+    "Scale": "scale",
+    "Distortion": "distortion",
+    "Detail": "detail",
+    "Detail Scale": "detail_scale",
+    "Detail Roughness": "detail_roughness",
+    "Phase Offset": "phase"
+   },
+   "outputs": {
+    "Color": "color",
+    "Fac": "fac"
+   },
+   "enums": {
+    "wave_type": "wave_type",
+    "bands_direction": "bands_direction",
+    "rings_direction": "rings_direction",
+    "wave_profile": "profile"
+   },
+   "bools": {},
+   "tokens": {
+    "wave_profile": {
+     "SIN": "sine"
+    }
+   }
+  },
+  "ShaderNodeTexWhiteNoise": {
+   "houdini": "white_noise_texture",
+   "inputs": {
+    "Vector": "vector",
+    "W": "w"
+   },
+   "outputs": {
+    "Value": "value",
+    "Color": "color"
+   },
+   "enums": {
+    "noise_dimensions": "dimensions"
+   },
+   "bools": {},
+   "tokens": {
+    "noise_dimensions": {
+     "1D": "1D",
+     "2D": "2D",
+     "3D": "3D",
+     "4D": "4D"
+    }
+   }
+  },
+  "ShaderNodeUVMap": {
+   "houdini": "uvmap",
+   "inputs": {},
+   "outputs": {
+    "UV": "UV"
+   },
+   "enums": {},
+   "bools": {
+    "from_instancer": "from_dupli"
+   }
+  },
+  "ShaderNodeValToRGB": {
+   "houdini": "color_ramp",
+   "inputs": {
+    "Fac": "factor"
+   },
+   "outputs": {
+    "Color": "color",
+    "Alpha": "alpha"
+   },
+   "enums": {},
+   "bools": {},
+   "allow": {
+    "extra_menus": {
+     "ramp_color_space": "Blender keeps it in the color ramp widget, not as a node dropdown.",
+     "ramp_hue_interpolation": "Blender keeps it in the color ramp widget, not as a node dropdown.",
+     "ramp_interpolation": "Blender keeps it in the color ramp widget, not as a node dropdown."
+    }
+   }
+  },
+  "ShaderNodeValue": {
+   "houdini": "value",
+   "inputs": {},
+   "outputs": {
+    "Value": "value"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeVectorCurve": {
+   "houdini": "vector_curves",
+   "inputs": {
+    "Fac": "fac",
+    "Vector": "value"
+   },
+   "outputs": {
+    "Vector": "value"
+   },
+   "enums": {},
+   "bools": {},
+   "allow": {
+    "extra_menus": {
+     "curve_extension": "Blender keeps it in the curve widget, not as a node dropdown."
+    }
+   }
+  },
+  "ShaderNodeVectorDisplacement": {
+   "houdini": "vector_displacement",
+   "inputs": {
+    "Vector": "vector",
+    "Midlevel": "midlevel",
+    "Scale": "scale"
+   },
+   "outputs": {
+    "Displacement": "displacement"
+   },
+   "enums": {
+    "space": "space"
+   },
+   "bools": {}
+  },
+  "ShaderNodeVectorMath": {
+   "houdini": "vector_math",
+   "inputs": {
+    "Vector": "vector1",
+    "Vector_001": "vector2",
+    "Vector_002": "vector3",
+    "Scale": "scale"
+   },
+   "outputs": {
+    "Vector": "vector",
+    "Value": "value"
+   },
+   "enums": {
+    "operation": "math_type"
+   },
+   "bools": {}
+  },
+  "ShaderNodeVectorRotate": {
+   "houdini": "vector_rotate",
+   "inputs": {
+    "Vector": "vector",
+    "Center": "center",
+    "Axis": "axis",
+    "Angle": "angle",
+    "Rotation": "rotation"
+   },
+   "outputs": {
+    "Vector": "vector"
+   },
+   "enums": {
+    "rotation_type": "rotate_type"
+   },
+   "bools": {
+    "invert": "invert"
+   },
+   "tokens": {
+    "rotation_type": {
+     "AXIS_ANGLE": "axis"
+    }
+   }
+  },
+  "ShaderNodeVectorTransform": {
+   "houdini": "vector_transform",
+   "inputs": {
+    "LightIndex": null,
+    "Vector": "vector"
+   },
+   "outputs": {
+    "Vector": "vector"
+   },
+   "enums": {
+    "vector_type": "transform_type",
+    "convert_from": "convert_from",
+    "convert_to": "convert_to"
+   },
+   "bools": {},
+   "tokens": {
+    "convert_from": {
+     "LIGHT": null
+    },
+    "convert_to": {
+     "LIGHT": null
+    }
+   },
+   "allow": {
+    "missing_options": {
+     "convert_from": {
+      "LIGHT": "The pinned engine has no light space."
+     },
+     "convert_to": {
+      "LIGHT": "The pinned engine has no light space."
+     }
+    }
+   }
+  },
+  "ShaderNodeVertexColor": {
+   "houdini": "vertex_color",
+   "inputs": {},
+   "outputs": {
+    "Color": "color",
+    "Alpha": "alpha"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeVolumeAbsorption": {
+   "houdini": "absorption_volume",
+   "inputs": {
+    "Color": "color",
+    "Density": "density",
+    "Weight": null
+   },
+   "outputs": {
+    "Volume": "volume"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeVolumeCoefficients": {
+   "houdini": "volume_coefficients",
+   "inputs": {
+    "Weight": null,
+    "Absorption Coefficients": "absorption_coeffs",
+    "Scatter Coefficients": "scatter_coeffs",
+    "Anisotropy": "anisotropy",
+    "IOR": "IOR",
+    "Backscatter": "backscatter",
+    "Alpha": "alpha",
+    "Diameter": "diameter",
+    "Emission Coefficients": "emission_coeffs"
+   },
+   "outputs": {
+    "Volume": "volume"
+   },
+   "enums": {
+    "phase": "phase"
+   },
+   "bools": {},
+   "tokens": {
+    "phase": {
+     "HENYEY_GREENSTEIN": "Henyey-Greenstein",
+     "FOURNIER_FORAND": "Fournier-Forand",
+     "DRAINE": "Draine",
+     "RAYLEIGH": "Rayleigh",
+     "MIE": "Mie"
+    }
+   }
+  },
+  "ShaderNodeVolumeInfo": {
+   "houdini": "volume_info",
+   "inputs": {},
+   "outputs": {
+    "Color": "color",
+    "Density": "density",
+    "Flame": "flame",
+    "Temperature": "temperature"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeVolumePrincipled": {
+   "houdini": "principled_volume",
+   "inputs": {
+    "Color": "color",
+    "Color Attribute": "color_attribute",
+    "Density": "density",
+    "Density Attribute": "density_attribute",
+    "Anisotropy": "anisotropy",
+    "Absorption Color": "absorption_color",
+    "Emission Strength": "emission_strength",
+    "Emission Color": "emission_color",
+    "Blackbody Intensity": "blackbody_intensity",
+    "Blackbody Tint": "blackbody_tint",
+    "Temperature": "temperature",
+    "Temperature Attribute": "temperature_attribute",
+    "Weight": null
+   },
+   "outputs": {
+    "Volume": "volume"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeVolumeScatter": {
+   "houdini": "scatter_volume",
+   "inputs": {
+    "Color": "color",
+    "Density": "density",
+    "Anisotropy": "anisotropy",
+    "IOR": "IOR",
+    "Backscatter": "backscatter",
+    "Alpha": "alpha",
+    "Diameter": "diameter",
+    "Weight": null
+   },
+   "outputs": {
+    "Volume": "volume"
+   },
+   "enums": {
+    "phase": "phase"
+   },
+   "bools": {},
+   "tokens": {
+    "phase": {
+     "HENYEY_GREENSTEIN": "Henyey-Greenstein",
+     "FOURNIER_FORAND": "Fournier-Forand",
+     "DRAINE": "Draine",
+     "RAYLEIGH": "Rayleigh",
+     "MIE": "Mie"
+    }
+   }
+  },
+  "ShaderNodeWavelength": {
+   "houdini": "wavelength",
+   "inputs": {
+    "Wavelength": "wavelength"
+   },
+   "outputs": {
+    "Color": "color"
+   },
+   "enums": {},
+   "bools": {}
+  },
+  "ShaderNodeWireframe": {
+   "houdini": "wireframe",
+   "inputs": {
+    "Size": "size"
+   },
+   "outputs": {
+    "Fac": "fac"
+   },
+   "enums": {},
+   "bools": {
+    "use_pixel_size": "use_pixel_size"
+   }
+  }
+ },
+ "houdini_only": {
+  "cycles::boolean_math::1": "Project node: Blender's Boolean Math is a geometry node.",
+  "cycles::enable_output_boolean::1": "Project node: Blender's Enable Output is a geometry node.",
+  "cycles::enable_output_color::1": "Project node: Blender's Enable Output is a geometry node.",
+  "cycles::enable_output_float::1": "Project node: Blender's Enable Output is a geometry node.",
+  "cycles::enable_output_integer::1": "Project node: Blender's Enable Output is a geometry node.",
+  "cycles::enable_output_shader::1": "Project node: Blender's Enable Output is a geometry node.",
+  "cycles::enable_output_vector::1": "Project node: Blender's Enable Output is a geometry node.",
+  "cycles::get_vector_component::1": "Project node for an engine operation Blender has no shader node for.",
+  "cycles::index_switch_boolean::1": "Project node: Blender's Index Switch is a geometry node.",
+  "cycles::index_switch_color::1": "Project node: Blender's Index Switch is a geometry node.",
+  "cycles::index_switch_float::1": "Project node: Blender's Index Switch is a geometry node.",
+  "cycles::index_switch_integer::1": "Project node: Blender's Index Switch is a geometry node.",
+  "cycles::index_switch_shader::1": "Project node: Blender's Index Switch is a geometry node.",
+  "cycles::index_switch_vector::1": "Project node: Blender's Index Switch is a geometry node.",
+  "cycles::integer_math::1": "Project node: Blender's Integer Math is a geometry node.",
+  "cycles::light_material::1": "Light material builder.",
+  "cycles::material::1": "Material builder (Blender material).",
+  "cycles::scene_time::1": "Project node: Houdini frame and time.",
+  "cycles::set_normal::1": "Project node: normalizes a direction for a shading normal.",
+  "cycles::switch_boolean::1": "Project node: Blender's Switch is a geometry node.",
+  "cycles::switch_color::1": "Project node: Blender's Switch is a geometry node.",
+  "cycles::switch_float::1": "Project node: Blender's Switch is a geometry node.",
+  "cycles::switch_integer::1": "Project node: Blender's Switch is a geometry node.",
+  "cycles::switch_shader::1": "Project node: Blender's Switch is a geometry node.",
+  "cycles::switch_vector::1": "Project node: Blender's Switch is a geometry node.",
+  "cycles::vector_map_range::1": "Kept so scenes saved before Map Range had a Data Type still load; not offered in the Tab menu.",
+  "cycles::volume_material::1": "Volume material builder.",
+  "cycles::volume_output::1": "Output of the Cycles Volume Material builder.",
+  "cycles::warning::1": "Project node: Blender's Warning is a geometry node.",
+  "cycles::world_material::1": "World material builder (Blender world)."
+ }
+}

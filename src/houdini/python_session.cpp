@@ -2107,6 +2107,17 @@ py::object vop_input_controls(py::handle id_arg) {
   return result;
 }
 
+py::object vop_visible_outputs(py::handle id_arg) {
+  int id{};
+  id = argument_integer<int>(id_arg);
+  if (!UT_Thread::isMainThread())
+    throw std::logic_error("VOP output inspection requires Houdini's host thread");
+  auto *node = dynamic_cast<VOP_Node *>(OP_Node::lookupNode(id));
+  if (!node)
+    throw std::invalid_argument("Missing VOP for output inspection");
+  return py::int_(int(node->getNumVisibleOutputs()));
+}
+
 py::object vop_connector_layout(py::handle id_arg) {
   int id{};
   id = argument_integer<int>(id_arg);

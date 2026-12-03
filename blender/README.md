@@ -2,7 +2,7 @@
 
 This folder holds the shipped Cycles for Houdini Python component that runs **inside Blender**.
 It uses Blender's Python API (`bpy`, `bmesh`, `mathutils`) and is licensed under the
-[GNU General Public License version 3 or later](LICENSE). The six source-only Blender fixture
+[GNU General Public License version 3 or later](LICENSE). The seven source-only Blender fixture
 generators listed in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) use the same licence.
 The Houdini integration that starts this component uses the [Apache License 2.0](../LICENSE).
 

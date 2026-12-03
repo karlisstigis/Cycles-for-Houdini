@@ -207,7 +207,7 @@ chosen version. Matching HDK ABI and libraries also allow some builds to load th
 ## Licences
 
 The Houdini integration and most project tooling use the [Apache License 2.0](LICENSE). The shipped
-[Blender component](blender/) and six source-only Blender fixture generators in scripts/ use the
+[Blender component](blender/) and seven source-only Blender fixture generators in scripts/ use the
 [GNU General Public License version 3 or later](blender/LICENSE). The Houdini integration starts the component
 in a separate Blender process and exchanges files, command-line arguments and pipe messages with it. Source files
 carry SPDX licence identifiers. Third-party components keep their own licences, including the Blender-derived shelf

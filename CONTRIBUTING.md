@@ -51,7 +51,7 @@ loosened, skipped or deleted to make a change pass. If you believe a test is wro
 ## Licence of contributions
 
 Contributions use the same licence as the code they change or extend. The Houdini integration and most project
-tooling use the [Apache License 2.0](LICENSE). The shipped [Blender component](blender/README.md) and the six
+tooling use the [Apache License 2.0](LICENSE). The shipped [Blender component](blender/README.md) and the seven
 Blender fixture generators listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) use the
 [GNU General Public License version 3 or later](blender/LICENSE). There is no separate contributor licence
 agreement. Contribute work you have the right to share under the applicable licence.

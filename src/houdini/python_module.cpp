@@ -154,6 +154,7 @@ PYBIND11_MODULE(_cycles_houdini, m) {
         py::pos_only());
   m.def("vop_input_controls", &vop_input_controls, py::arg("id"), py::pos_only());
   m.def("vop_connector_layout", &vop_connector_layout, py::arg("id"), py::pos_only());
+  m.def("vop_visible_outputs", &vop_visible_outputs, py::arg("id"), py::pos_only());
   m.def("textures_changed", &textures_changed, py::arg("capsule"), py::pos_only());
   m.def("texture_inputs", &texture_inputs, py::arg("capsule"), py::pos_only());
   m.def("point_instance_table", &point_instance_table, py::arg("data"), py::arg("time"), py::pos_only());

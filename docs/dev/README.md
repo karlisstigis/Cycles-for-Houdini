@@ -205,7 +205,7 @@ tested.
    images and tables are evidence. Regenerate one only when the reason is understood and stated, with the
    generator named in the docs (for example `scripts/generate-blender-ramp-curve-gate.py`), and say so in the
    commit message.
-4. **Licence hygiene.** The shipped Blender component's Python scripts and the six source-only Blender fixture
+4. **Licence hygiene.** The shipped Blender component's Python scripts and the seven source-only Blender fixture
    generators listed in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) carry the `GPL-3.0-or-later` SPDX
    identifier. The Houdini runtime starts the component as a separate Blender process and exchanges data files,
    command-line arguments and pipe messages. `tests/pytest_cases/test_blender_component_boundary.py` checks that

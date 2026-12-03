@@ -1919,6 +1919,22 @@
       ]
     },
     {
+      "test": "houdini_shader_node_parity_smoke.py",
+      "report": "artifacts/stage3/materials/blender-nodes/report.json",
+      "backends": [
+        "script-declared"
+      ],
+      "backend_policy": "script-declared",
+      "options": [
+        "--report"
+      ],
+      "depends_on": [],
+      "prerequisites": [
+        "verified-build",
+        "houdini-sdk"
+      ]
+    },
+    {
       "test": "core_subdivision_shading_smoke.py",
       "report": "artifacts/stage3/performance/subdivision-shading/core-report.json",
       "backends": [
@@ -5838,6 +5854,7 @@
     "houdini_shader_input_states_smoke.py",
     "houdini_shader_layout_gui_smoke.py",
     "houdini_shader_layout_smoke.py",
+    "houdini_shader_node_parity_smoke.py",
     "houdini_shader_preview_displacement_smoke.py",
     "houdini_shader_preview_shortcut_gui_smoke.py",
     "houdini_shader_reactivation_smoke.py",

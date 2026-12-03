@@ -414,6 +414,8 @@ py::object vop_input_controls(py::handle id_arg);
 
 py::object vop_connector_layout(py::handle id_arg);
 
+py::object vop_visible_outputs(py::handle id_arg);
+
 py::object vop_output_override(py::handle id_arg, py::str output_arg);
 
 py::object textures_changed(py::handle capsule_arg);

@@ -1,7 +1,7 @@
 # Third-party notices
 
 The Houdini integration and most project tooling use Apache-2.0 (`LICENSE`). The shipped Blender component and
-six Blender fixture generators use GPL-3.0-or-later (`blender/LICENSE`, section 6). Source files carry SPDX licence
+seven Blender fixture generators use GPL-3.0-or-later (`blender/LICENSE`, section 6). Source files carry SPDX licence
 identifiers. Third-party parts keep their own licences. Sections 3 and 4 cover the GPL and CC0 artwork, and section 5
 records the provenance of code rewritten from behaviour descriptions.
 
@@ -100,4 +100,5 @@ GPL-3.0-or-later identifier and use the same licence text in [blender/LICENSE](b
 - `scripts/generate-blender-rgb-ramps.py`
 - `scripts/generate-blender-rgba-ramps.py`
 - `scripts/generate-blender-shader-curves.py`
+- `scripts/generate-blender-shader-nodes.py`
 - `scripts/generate-legacy-ramp-tables.py`

@@ -199,6 +199,7 @@ $testCases=@(
     @('houdini_memory_smoke.py','artifacts/stage1/memory/houdini-memory-smoke.json'),
     @('houdini_shader_catalogue_smoke.py','artifacts/stage3/materials/houdini-shader-catalogue-smoke.json'),
     @('houdini_shader_layout_smoke.py','artifacts/stage3/materials/layout/report.json'),
+    @('houdini_shader_node_parity_smoke.py','artifacts/stage3/materials/blender-nodes/report.json'),
     @('core_subdivision_shading_smoke.py','artifacts/stage3/performance/subdivision-shading/core-report.json'),
     @('houdini_shading_payload_smoke.py','artifacts/stage3/materials/shading-payload/report.json'),
     @('houdini_attribute_layout_smoke.py','artifacts/stage3/materials/attribute-layout/report.json'),

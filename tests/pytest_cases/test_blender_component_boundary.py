@@ -42,6 +42,7 @@ BLENDER_FIXTURE_GENERATORS = {
     "scripts/generate-blender-rgb-ramps.py",
     "scripts/generate-blender-rgba-ramps.py",
     "scripts/generate-blender-shader-curves.py",
+    "scripts/generate-blender-shader-nodes.py",
     "scripts/generate-legacy-ramp-tables.py",
 }
 # The folders of the published source that hold Python (internal review notes are not published).
