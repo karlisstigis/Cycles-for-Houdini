@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "python_binding_state.h"
+#include "host_work.h"
 #include <pybind11/stl.h>
 #include <algorithm>
 #include <atomic>
@@ -229,6 +230,9 @@ py::object prepare_navigation(py::handle capsule_arg, py::handle baseline_arg, p
         update->roots.erase(key);
         continue;
       }
+    }
+    HostWork host; // Object transforms evaluate parameters and can cook.
+    for (auto &[key, root] : update->roots) {
       root.centre = root.window.enabled && !root.path.empty()
                         ? ch::capture_object_transform(root.path, root.window.centre)
                         : root.nominal;
@@ -301,6 +305,7 @@ py::object prepare_object_navigation(py::handle capture_arg, py::handle baseline
     changed = captured != update->light_poses;
     update->light_poses = std::move(captured);
   }
+  std::optional<HostWork> host{std::in_place}; // Object transforms evaluate parameters and can cook.
   for (auto it = update->roots.begin(); it != update->roots.end();) {
     const auto &root = it->second;
     if (root.path.empty()) {
@@ -341,6 +346,7 @@ py::object prepare_object_navigation(py::handle capture_arg, py::handle baseline
     }
     ++it;
   }
+  host.reset();
   if (update->camera.camera &&
       (!valid(update->camera.camera->transform) ||
        !std::all_of(update->camera.camera->motion.begin(), update->camera.camera->motion.end(), valid)))

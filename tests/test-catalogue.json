@@ -3108,6 +3108,23 @@
       ]
     },
     {
+      "test": "houdini_gil_cook_smoke.py",
+      "report": "artifacts/stage3/native-scene/gil-cooks/report.json",
+      "backends": [
+        "script-declared"
+      ],
+      "backend_policy": "script-declared",
+      "options": [
+        "--case",
+        "--time-limit"
+      ],
+      "depends_on": [],
+      "prerequisites": [
+        "verified-build",
+        "houdini-sdk"
+      ]
+    },
+    {
       "test": "houdini_combined_material_smoke.py",
       "report": "artifacts/stage3/materials/combined/houdini-combined-material-smoke.json",
       "backends": [
@@ -5566,6 +5583,7 @@
     "houdini_geometry_key_bindings_native_gui_smoke.py",
     "houdini_geometry_key_bindings_smoke.py",
     "houdini_geometry_lease_probe.py",
+    "houdini_gil_cook_smoke.py",
     "houdini_gpu_display_ipr_smoke.py",
     "houdini_gpu_display_lifecycle_smoke.py",
     "houdini_gpu_display_probe.py",

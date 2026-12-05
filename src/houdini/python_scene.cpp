@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "python_binding_state.h"
+#include "host_work.h"
 #include <pybind11/stl.h>
 #include <chrono>
 #include <cmath>
@@ -632,9 +633,8 @@ void prepare_camera_update(ch::SceneUpdate &update, py::handle data, const ch::N
       const auto path = string(v);
       if (!dynamic_cast<OBJ_Camera *>(OPgetDirector()->findNode(path.c_str())))
         throw std::invalid_argument("Dicing Camera must reference a camera OBJ: " + path);
-      settings.camera =
-          ch::capture_camera(path, window, width, height,
-                             item(data, "pixel_aspect", false) ? float(number(item(data, "pixel_aspect"))) : 1);
+      const float aspect = item(data, "pixel_aspect", false) ? float(number(item(data, "pixel_aspect"))) : 1;
+      settings.camera = host_work([&] { return ch::capture_camera(path, window, width, height, aspect); });
     } else if (auto v = item(value, "camera", false); v && !v.is_none()) {
       py::dict header = py::dict();
       header["camera"] = v;
@@ -645,10 +645,11 @@ void prepare_camera_update(ch::SceneUpdate &update, py::handle data, const ch::N
     update.dicing = std::move(settings);
   }
 
-  if (auto path = item(data, "camera_path", false))
-    update.camera =
-        ch::capture_camera(string(path), window, width, height,
-                           item(data, "pixel_aspect", false) ? float(number(item(data, "pixel_aspect"))) : 1);
+  if (auto value = item(data, "camera_path", false)) {
+    const auto path = string(value);
+    const float aspect = item(data, "pixel_aspect", false) ? float(number(item(data, "pixel_aspect"))) : 1;
+    update.camera = host_work([&] { return ch::capture_camera(path, window, width, height, aspect); });
+  }
   if (auto camera = item(data, "camera", false)) {
     ch::CameraData c;
     if (auto v = item(camera, "transform", false))
@@ -1021,8 +1022,13 @@ void prepare_apply_data(ApplyJob &job, Handle &h, py::handle data, double time, 
   }
   job.touched_adapter = bool(item(data, "geometry", false)) || bool(item(data, "deleted_objects", false)) ||
                         bool(item(data, "deleted_geometry", false));
-  job.geometry = h.adapter.prepare(requests, time, bool(item(data, "geometry", false)), motion, prepare_graphs,
-                                   job.roots, job.roots ? &job.preparation : nullptr);
+  const bool authoritative = bool(item(data, "geometry", false));
+  {
+    // Cooks, shutter samples and stylesheets; the material resolver takes the GIL for its Python call.
+    HostWork host;
+    job.geometry = h.adapter.prepare(requests, time, authoritative, motion, prepare_graphs, job.roots,
+                                     job.roots ? &job.preparation : nullptr);
+  }
   auto &update = job.update;
   if (auto issues = item(data, "source_diagnostics", false))
     update.source_diagnostics = source_issues(issues);
@@ -1336,8 +1342,11 @@ bool acquire_apply_images(ApplyJob &job) {
     throw std::logic_error("Scene image acquisition requires Houdini's host thread");
   if (job.phase != 2)
     throw std::logic_error("Scene geometry has not completed conversion");
-  job.image_state = ch::shader_resource_state(job.handle->texture_state, job.update);
-  job.images = job.handle->cop_images.acquire(ch::texture_image_requests(*job.image_state));
+  {
+    HostWork host; // COP cooks.
+    job.image_state = ch::shader_resource_state(job.handle->texture_state, job.update);
+    job.images = job.handle->cop_images.acquire(ch::texture_image_requests(*job.image_state));
+  }
   job.phase = job.images->pending ? 8 : 10;
   return job.images->pending;
 }
@@ -1412,7 +1421,7 @@ py::object finish_apply_data(ApplyJob &job) {
     // Host-only policy/header acquisition stays on the Houdini thread.
     // It uses cached observations for unchanged graphs/files.
     {
-      ReleaseGIL release;
+      HostWork host;
       auto textures = std::make_shared<ch::OwnedTexturePolicy>(h.texture_resolver->capture(*owned->state));
       textures->images = job.images->images;
       owned->textures = std::move(textures);
@@ -1502,8 +1511,9 @@ py::object acquire_apply(py::handle capsule_arg, py::handle data_arg, py::handle
   job->phase = 5;
   try {
     job->color = ch::current_color_configuration();
-    job->roots =
-        ch::acquire_scene_roots(geometry_requests(item(data, "geometry", false)), time, &h.adapter.point_instances());
+    const auto requests = geometry_requests(item(data, "geometry", false));
+    HostWork host; // Root SOP cooks.
+    job->roots = ch::acquire_scene_roots(requests, time, &h.adapter.point_instances());
   } catch (...) {
     h.end_apply();
     throw;
@@ -1610,6 +1620,7 @@ py::object expand_apply(py::handle capsule_arg) {
     throw std::logic_error("Packed frontier has not been scanned");
   bool more;
   try {
+    HostWork host; // Packed and instanced source cooks.
     more = job.handle->adapter.acquire_packed_roots(*job.roots);
   } catch (...) {
     job.phase = 3;
@@ -1756,6 +1767,7 @@ py::object preserve_geometry(py::str path_arg, py::handle time_arg, py::handle c
   if (!UT_Thread::isMainThread())
     throw std::logic_error("SOP preservation requires the host thread");
   using Clock = std::chrono::steady_clock;
+  std::optional<HostWork> host{std::in_place}; // Cooks until the lease is complete.
   const auto started = Clock::now();
   auto *sop = OPgetDirector()->findSOPNode(path);
   if (!sop)
@@ -1792,6 +1804,7 @@ py::object preserve_geometry(py::str path_arg, py::handle time_arg, py::handle c
   lease->source_data_ids = source_data_ids;
   lease->cook_seconds = std::chrono::duration<double>(cooked - started).count();
   lease->acquire_seconds = std::chrono::duration<double>(Clock::now() - cooked).count();
+  host.reset();
   auto result = py::capsule(lease.get(), "cycles_houdini.GeometryLease", destroy_owned<GeometryLease>);
   if (result)
     lease.release();
@@ -1970,6 +1983,7 @@ py::object preserve_deformation(py::str path_arg, py::handle time_arg, py::handl
   }
   if (!UT_Thread::isMainThread())
     throw std::logic_error("Deformation preparation requires the host thread");
+  std::optional<HostWork> host{std::in_place}; // Cooks until the lease is complete.
   auto *sop = OPgetDirector()->findSOPNode(path);
   if (!sop)
     throw std::invalid_argument("Missing SOP for deformation preservation");
@@ -2000,6 +2014,7 @@ py::object preserve_deformation(py::str path_arg, py::handle time_arg, py::handl
       ch::prepare_deformation_set(*sop, requests, ch::native_motion_window(time, motion), lease->preparation);
   lease->sample_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - acquired).count();
   lease->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+  host.reset();
   auto result = py::capsule(lease.get(), "cycles_houdini.DeformationLease", destroy_owned<DeformationLease>);
   if (result)
     lease.release();
@@ -2232,6 +2247,7 @@ py::object preserve_volume(py::str path_arg, py::handle time_arg) {
   time = argument_real<double>(time_arg);
   if (!UT_Thread::isMainThread())
     throw std::logic_error("Volume preparation requires the host thread");
+  std::optional<HostWork> host{std::in_place}; // Cooks until the lease is complete.
   auto *sop = OPgetDirector()->findSOPNode(path);
   if (!sop)
     throw std::invalid_argument("Missing SOP for volume preservation");
@@ -2253,6 +2269,7 @@ py::object preserve_volume(py::str path_arg, py::handle time_arg) {
   lease->prepared =
       ch::prepare_volume(*handle.gdp(), request, *selection, "volume-probe", 1, ch::native_motion_window(time, {}));
   lease->acquire_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - acquired).count();
+  host.reset();
   auto result = py::capsule(lease.get(), "cycles_houdini.VolumeLease", destroy_owned<VolumeLease>);
   if (result)
     lease.release();
@@ -2375,12 +2392,12 @@ py::list packed_blender_references(py::str path_arg, double time) {
   if (!UT_Thread::isMainThread() || !std::isfinite(time))
     throw std::invalid_argument("Packed Blender discovery requires the host thread and a finite time");
   const auto path = py::cast<std::string>(path_arg);
+  std::optional<HostWork> host{std::in_place}; // Cooks and reads; the result is Python.
   auto *sop = OPgetDirector()->findSOPNode(path.c_str());
   if (!sop)
     throw std::invalid_argument("Missing SOP for packed Blender discovery: " + path);
   OP_Context context(time);
   const auto handle = sop->getCookedGeoHandle(context);
-  py::list result;
   std::set<std::int64_t> seen;
   std::set<std::pair<std::string, double>> references;
   std::function<void(const GU_ConstDetailHandle &, int)> scan;
@@ -2412,6 +2429,8 @@ py::list packed_blender_references(py::str path_arg, double time) {
     }
   };
   scan(handle, 0);
+  host.reset();
+  py::list result;
   for (const auto &[reference, frame] : references)
     result.append(py::make_tuple(reference, frame));
   return result;
@@ -2432,6 +2451,7 @@ py::object preserve_packed_geometry(py::str path_arg, py::handle time_arg, py::h
   }
   if (!UT_Thread::isMainThread())
     throw std::logic_error("Packed preparation requires the host thread");
+  std::optional<HostWork> host{std::in_place}; // Cooks until the lease is complete.
   auto *sop = OPgetDirector()->findSOPNode(path);
   if (!sop)
     throw std::invalid_argument("Missing SOP for packed preservation");
@@ -2497,6 +2517,7 @@ py::object preserve_packed_geometry(py::str path_arg, py::handle time_arg, py::h
   };
   visit(lease->sources.retain(handle), request, ch::identity_matrix, "root", 0);
   lease->acquire_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - acquired).count();
+  host.reset();
   auto result = py::capsule(lease.get(), "cycles_houdini.PackedLease", destroy_owned<PackedLease>);
   if (result)
     lease.release();
@@ -2847,8 +2868,12 @@ py::object preserve_native_scene(py::handle data_arg, py::handle time_arg, py::h
                    ? (graph.displacement && ch::shader_pointiness_request(ch::displacement_snapshot(graph)))
                    : ch::shader_pointiness_request(graph);
       }};
-  lease->prepared = lease->adapter.prepare(geometry_requests(item(data, "geometry")), time, true,
-                                           motion_settings(item(data, "motion", false)), preparation);
+  const auto requests = geometry_requests(item(data, "geometry"));
+  const auto motion = motion_settings(item(data, "motion", false));
+  {
+    HostWork host; // The material resolver takes the GIL for its Python call.
+    lease->prepared = lease->adapter.prepare(requests, time, true, motion, preparation);
+  }
   lease->prepare_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
   lease->cook_seconds = lease->adapter.stats().cooking_seconds;
   auto result = py::capsule(lease.get(), "cycles_houdini.NativeSceneLease", destroy_owned<NativeSceneLease>);

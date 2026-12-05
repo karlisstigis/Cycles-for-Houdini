@@ -93,7 +93,7 @@ def test_fast_qualification_requires_the_official_plan_and_reports(tmp_path, def
         assert result.returncode == 0, result.stderr
 
 
-@pytest.mark.parametrize("tier,count", [("fast", 19), ("extended", 31), ("nightly", 536)])
+@pytest.mark.parametrize("tier,count", [("fast", 19), ("extended", 31), ("nightly", 537)])
 def test_full_ordered_payload_preserves_pre_migration_plan_with_readiness_case(tier, count):
     before = json.loads((ROOT / "tests/fixtures/runner-plan-before-stage4.json").read_text())
     actual = planner.tier_cases(tier, before["destination"])
@@ -282,6 +282,23 @@ def test_full_ordered_payload_preserves_pre_migration_plan_with_readiness_case(t
     )
     assert [row for row in actual if row["test"] == "houdini_shader_node_parity_smoke.py"] == blender_nodes
     additions += blender_nodes
+    # Scene export cooks that need the Python GIL run in the nightly tier.
+    gil_cooks = (
+        [
+            dict(
+                test="houdini_gil_cook_smoke.py",
+                device="script-declared",
+                report="artifacts/stage3/native-scene/gil-cooks/report.json",
+                arguments=[],
+                gui=False,
+                prerequisites=["verified-build", "houdini-sdk"],
+            )
+        ]
+        if tier == "nightly"
+        else []
+    )
+    assert [row for row in actual if row["test"] == "houdini_gil_cook_smoke.py"] == gil_cooks
+    additions += gil_cooks
     assert [row for row in actual if row not in additions] == before["plans"][tier]
 
 
@@ -879,7 +896,7 @@ def test_opt_in_domain_and_generic_recipes_collect_each_backend_identity_once(tm
     )
     ids = [line.rsplit("[", 1)[1].removesuffix("]") for line in result.stdout.splitlines() if "::test_" in line]
     expected = [row["test"].removesuffix(".py") + "-" + row["device"] for row in planner.catalogue_cases()]
-    assert len(ids) == len(set(ids)) == 527
+    assert len(ids) == len(set(ids)) == 528
     assert {
         "houdini_shader_preview_displacement_smoke-CPU",
         "houdini_shader_preview_displacement_smoke-OPTIX",

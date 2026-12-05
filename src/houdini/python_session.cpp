@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "python_binding_state.h"
+#include "host_work.h"
 #include <pybind11/stl.h>
 #include <chrono>
 #include <filesystem>
@@ -739,6 +740,9 @@ ch::MaterialData prepare_material_graph(py::handle resolver, const ch::NativeMat
                                         double time) {
   if (!UT_Thread::isMainThread())
     throw std::logic_error("Material graph preparation requires the host thread");
+  // Called from scene preparation inside HostWork: the resolver is Python. Declared first, so every
+  // Python object below is released before the GIL is given back.
+  PythonCall python;
   if (!resolver || !py::isinstance<py::function>(resolver)) {
     // callable objects (including bound extension methods) also participate.
     if (!resolver || !py::module_::import("builtins").attr("callable")(resolver).cast<bool>())
@@ -1306,7 +1310,7 @@ py::object stylesheet_source_signature(py::handle input_arg) {
   std::vector<std::string> resources;
   for (auto resource : sequence(input))
     resources.push_back(string(resource));
-  return string_list(ch::stylesheet_source_signature(resources));
+  return string_list(host_work([&] { return ch::stylesheet_source_signature(resources); }));
 }
 
 py::object object_stylesheet(py::str path_arg, py::handle input_arg, py::str own_arg, py::str tags_arg,
@@ -1326,7 +1330,7 @@ py::object object_stylesheet(py::str path_arg, py::handle input_arg, py::str own
   std::vector<std::string> layers;
   for (auto layer : sequence(input))
     layers.push_back(string(layer));
-  auto value = ch::object_stylesheet(path, layers, own, tags, time);
+  auto value = host_work([&] { return ch::object_stylesheet(path, layers, own, tags, time); });
   py::object errors = string_list(value.errors);
   py::object resources = string_list(value.resources);
   return py::dict(py::arg("json") = py::str(value.json.c_str()), py::arg("errors") = errors,
@@ -1720,7 +1724,7 @@ py::object cop_image_source_info(py::str source_arg) {
   source = c_string_checked(source_storage);
   ch::NativeCopSource info;
   {
-    ReleaseGIL release;
+    HostWork host;
     info = ch::cop_image_source(source);
   }
   py::list dependencies = py::list(info.dependencies.size());
@@ -1798,7 +1802,7 @@ py::object freeze_cop_image(py::str source_arg, py::handle time_arg) {
   time = argument_real<double>(time_arg);
   CopImagePtr image;
   {
-    ReleaseGIL release;
+    HostWork host;
     image = ch::freeze_cop_image(source, time);
   }
   auto pointer = std::make_unique<CopImagePtr>(std::move(image));
@@ -2085,8 +2089,9 @@ py::object vop_input_activity(py::handle id_arg, py::handle time_arg, py::handle
     for (auto [key, value] : py::reinterpret_borrow<py::dict>(values))
       overrides.emplace(string(key), string(value));
   }
+  const auto activity = host_work([&] { return ch::native_shader_input_activity(*node, time, overrides); });
   py::dict result = py::dict();
-  for (const auto &[name, active] : ch::native_shader_input_activity(*node, time, overrides))
+  for (const auto &[name, active] : activity)
     result[name.c_str()] = py::bool_(active);
   return result;
 }
@@ -2115,7 +2120,7 @@ py::object vop_visible_outputs(py::handle id_arg) {
   auto *node = dynamic_cast<VOP_Node *>(OP_Node::lookupNode(id));
   if (!node)
     throw std::invalid_argument("Missing VOP for output inspection");
-  return py::int_(int(node->getNumVisibleOutputs()));
+  return py::int_(host_work([&] { return int(node->getNumVisibleOutputs()); }));
 }
 
 py::object vop_connector_layout(py::handle id_arg) {
@@ -2126,16 +2131,29 @@ py::object vop_connector_layout(py::handle id_arg) {
   auto *node = dynamic_cast<VOP_Node *>(OP_Node::lookupNode(id));
   if (!node)
     throw std::invalid_argument("Missing VOP for layout inspection");
+  struct Connector {
+    std::string name, label;
+    int index;
+    bool group;
+  };
+  std::vector<Connector> connectors;
+  {
+    HostWork host; // Visible connectors follow the node's settings.
+    for (const auto &connector : node->getVisibleInputConnectors()) {
+      if (!connector.myIsGroup && connector.myIndex < 0)
+        continue;
+      UT_String name("");
+      if (!connector.myIsGroup)
+        node->getInputName(name, connector.myIndex);
+      connectors.push_back({std::string(name.c_str()), std::string(connector.myGroupName.c_str()), connector.myIndex,
+                            connector.myIsGroup});
+    }
+  }
   py::list result = py::list(0);
-  for (const auto &connector : node->getVisibleInputConnectors()) {
-    if (!connector.myIsGroup && connector.myIndex < 0)
-      continue;
-    UT_String name("");
-    if (!connector.myIsGroup)
-      node->getInputName(name, connector.myIndex);
-    py::dict item = py::dict(py::arg("name") = py::str(name.c_str()), py::arg("index") = py::int_(connector.myIndex),
-                             py::arg("group") = py::bool_(connector.myIsGroup),
-                             py::arg("label") = py::str(connector.myGroupName.c_str()));
+  for (const auto &connector : connectors) {
+    py::dict item =
+        py::dict(py::arg("name") = py::str(connector.name.c_str()), py::arg("index") = py::int_(connector.index),
+                 py::arg("group") = py::bool_(connector.group), py::arg("label") = py::str(connector.label.c_str()));
     result.append(item);
   }
   return result;
@@ -2262,7 +2280,7 @@ py::object point_instance_table(py::handle data_arg, py::handle time_arg) {
     throw std::invalid_argument("Missing SOP: " + request.sop_path);
   ch::NativePointInstanceCache cache;
   cache.begin_capture();
-  const auto sample = cache.synthesize(*sop, request, time, nullptr, nullptr);
+  const auto sample = host_work([&] { return cache.synthesize(*sop, request, time, nullptr, nullptr); });
   py::list rows = py::list(0);
   if (const auto *gdp = sample->handle.gdp()) {
     GA_ROHandleI slots(gdp->findPrimitiveAttribute(ch::point_prototype_attribute));

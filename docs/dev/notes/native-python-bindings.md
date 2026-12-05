@@ -73,6 +73,29 @@ continues to report the core's `Closed` state. Cancellation takes the session's 
 can interrupt a render or wait. A policy callback takes its independent
 `PolicySlot` mutex to copy an immutable policy owner, then resolves outside it.
 
+## Houdini work and the GIL
+
+A binding is entered from Python with the GIL held. Any cook or parameter evaluation it starts can run VEX on TBB
+worker threads while the calling thread waits for them, and a parameter that VEX reads with `ch()` can hold a Python
+expression: each worker then needs the GIL. A binding that cooked with the GIL held deadlocked Houdini for good
+(render view export of a SOP network whose Wrangle read such parameters). Houdini's own `hou` functions avoid this
+with `HOM_AutoLock`, which releases the GIL and the import lock and takes the HOM lock, so other Python threads
+neither wait on the cook nor change nodes during it.
+
+`src/houdini/host_work.h` wraps that lock as `HostWork` (a scope) and `host_work()` (one call). Every binding puts
+all of its Houdini work in one: root, packed and shutter-sample cooks of scene capture (`acquire_apply`,
+`expand_apply`, `prepare_apply`, `apply`), camera and object transforms (`prepare_camera_update`,
+`prepare_navigation`, `prepare_object_navigation`), COP images (`acquire_images`, `freeze_cop_image`,
+`cop_image_source_info`, the texture policy capture in `finish_apply`), stylesheets, VOP queries that read node
+settings, point-instance tables and the `preserve_*` probes. Inside the scope no Python object is created, copied
+or destroyed. The only Python called from inside is the material resolver: `prepare_material_graph` takes the GIL
+again first (`PythonCall`). Houdini takes the GIL itself for Python it runs during a cook (Python SOPs,
+expressions, callbacks). Work on the conversion thread (`prewarm_apply`, `convert_apply`, `convert_images`) does
+not cook and keeps the plain GIL release: the HOM lock belongs to Houdini's host thread.
+
+`tests/houdini_gil_cook_smoke.py` builds such a network and exports it through the render view's calls, one case
+per stage that cooks, each in a child process with a hard time limit.
+
 ## Color configuration and lock order
 
 Release the binding lock before acquiring the core session control mutex.

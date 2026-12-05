@@ -269,6 +269,7 @@ $testCases=@(
     @('houdini_shader_source_recovery_smoke.py','artifacts/stage3/materials/recovery/houdini-shader-source-recovery-smoke.json'),
     @('houdini_shading_attribute_recovery_smoke.py','artifacts/stage3/materials/recovery/houdini-shading-attribute-recovery-smoke.json'),
     @('houdini_light_update_smoke.py','artifacts/stage3/native-scene/light-update.json'),
+    @('houdini_gil_cook_smoke.py','artifacts/stage3/native-scene/gil-cooks/report.json'),
     @('houdini_combined_material_smoke.py','artifacts/stage3/materials/combined/houdini-combined-material-smoke.json'),
     @('houdini_material_vop_smoke.py','artifacts/stage3/materials/vops/houdini-material-vop-smoke.json'),
     @('houdini_tab_options_smoke.py','artifacts/stage3/materials/tab-options/houdini-tab-options-smoke.json'),
